@@ -16,10 +16,10 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
   const { colors, isDark } = useTheme();
 
   const TAB_META: Record<string, { icon: string; label: string }> = {
-    index: { icon: '⛺', label: 'Home' },
-    levels: { icon: '🧩', label: 'Levels' },
-    rewards: { icon: '🎁', label: 'Rewards' },
-    settings: { icon: '⚙️', label: 'Settings' },
+    index: { icon: '🏠', label: 'Home' },
+    levels: { icon: '🎛️', label: 'Levels' },
+    shop: { icon: '🎁', label: 'Shop' },
+    profile: { icon: '👤', label: 'Profile' },
   };
 
   return (
@@ -96,8 +96,8 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="levels" />
-      <Tabs.Screen name="rewards" />
-      <Tabs.Screen name="settings" />
+      <Tabs.Screen name="shop" />
+      <Tabs.Screen name="profile" />
     </Tabs>
   );
 }

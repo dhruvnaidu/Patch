@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { StyleSheet, Text, View, Dimensions, Animated, Platform } from 'react-native';
+import { StyleSheet, Text, View, Animated, Platform, Alert, Dimensions, SafeAreaView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useGameStore } from '../../src/store/useGameStore';
 import { useTheme } from '../../src/styles/theme';
@@ -8,173 +8,170 @@ import { playSound } from '../../src/utils/soundManager';
 
 const { width } = Dimensions.get('window');
 
-export default function HomeMenuScreen() {
+export default function RedesignedMainMenu() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
-  
+
   const {
     currentStreak,
-    totalStars,
     addStars,
+    addCoins,
   } = useGameStore();
 
-  // Animation values
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const logoSlide = useRef(new Animated.Value(20)).current;
+  // Animations
+  const logoScale = useRef(new Animated.Value(0.95)).current;
+  const playPulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Pulse animation for Play Now button
+    // Logo entrance animation
+    Animated.spring(logoScale, {
+      toValue: 1,
+      friction: 4,
+      tension: 40,
+      useNativeDriver: true,
+    }).start();
+
+    // Play button pulse loop animation
     Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.05, duration: 1200, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
+        Animated.timing(playPulse, { toValue: 1.05, duration: 1000, useNativeDriver: true }),
+        Animated.timing(playPulse, { toValue: 1, duration: 1000, useNativeDriver: true }),
       ])
     ).start();
-
-    // Entrance animation
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
-      Animated.timing(logoSlide, { toValue: 0, duration: 700, useNativeDriver: true }),
-    ]).start();
   }, []);
 
-  const handlePlayNow = async () => {
+  const handlePlay = async () => {
     await playSound('unlock');
-    router.push('/levels');
+    router.push('/(tabs)/levels');
   };
 
-  const handleShop = async () => {
-    await playSound('rejection');
-    alert('Shop coming soon! Use your coins to purchase palette themes on the Rewards tab.');
+  const handleGoToShop = async () => {
+    await playSound('unlock');
+    router.push('/(tabs)/shop');
   };
 
-  const handleRewards = async () => {
+  const handleGoToRewards = async () => {
     await playSound('unlock');
-    router.push('/rewards');
+    // Navigate to the weekly challenge/standings tab as rewards
+    router.push('/(tabs)/weekly');
   };
 
   const handleBuyDeal = async () => {
     await playSound('unlock');
-    // Grants stars to unlock all packs
-    addStars(200);
-    alert('🎉 Special Deal Activated! 200 Stars added! All level packs unlocked!');
+    Alert.alert(
+      'Daily Deal! 🎁',
+      'Unlock all Level Packs, get 500 bonus coins, and 1 streak freeze for only $4.99!',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Buy Deal',
+          onPress: () => {
+            addStars(200);
+            addCoins(500);
+            Alert.alert('🎉 Purchase Successful!', 'All packs unlocked! 200 Stars and 500 Coins added to your account.');
+          }
+        }
+      ]
+    );
   };
 
   return (
-    <Animated.View style={[
-      styles.container,
-      {
-        backgroundColor: isDark ? '#112117' : '#F0FDF4',
-        opacity: fadeAnim
-      }
-    ]}>
-      {/* ── Top floating header stats ── */}
-      <View style={styles.topStatsRow}>
-        <View style={[styles.statPill, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-          <Text style={styles.statEmoji}>🔥</Text>
-          <View>
-            <Text style={styles.statPillSub}>STREAK</Text>
-            <Text style={[styles.statPillVal, { color: colors.text }]}>{currentStreak} Days</Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+      {/* Top Daily Streak Floating Badge */}
+      <View style={styles.streakBadgeWrapper}>
+        <View 
+          style={[
+            styles.streakBadgeCard, 
+            { 
+              backgroundColor: colors.surface, 
+              borderColor: colors.outline,
+            }
+          ]}
+        >
+          <View style={styles.streakBadgeEmojiCircle}>
+            <Text style={styles.streakBadgeEmojiText}>🔥</Text>
           </View>
-        </View>
-
-        <View style={[styles.statPill, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-          <Text style={styles.statEmoji}>⭐</Text>
-          <View>
-            <Text style={styles.statPillSub}>STARS</Text>
-            <Text style={[styles.statPillVal, { color: colors.text }]}>{totalStars}</Text>
+          <View style={styles.streakBadgeTextContainer}>
+            <Text style={[styles.streakBadgeLabel, { color: colors.textMuted }]}>DAILY STREAK</Text>
+            <Text style={[styles.streakBadgeVal, { color: colors.text }]}>{currentStreak} Days</Text>
           </View>
         </View>
       </View>
 
-      {/* ── Central Overlapping Geometrical Logo ── */}
-      <Animated.View style={[
-        styles.logoWrapper,
-        {
-          transform: [{ translateY: logoSlide }]
-        }
-      ]}>
+      {/* Centered Logo & Branding */}
+      <Animated.View style={[styles.logoWrapper, { transform: [{ scale: logoScale }] }]}>
         <View style={styles.overlappingLogoContainer}>
-          {/* Base shape: Mint green circle (translated/offset) */}
-          <View style={[styles.baseCircle, { backgroundColor: colors.primary }]} />
-          
-          {/* Middle shape: Blue rounded square (rotated) */}
-          <View style={[styles.middleSquare, { backgroundColor: colors.secondary }]} />
-          
-          {/* Top shape: Pink pill (rotated opposite) with eyes detail */}
-          <View style={[styles.topPill, { backgroundColor: colors.tertiary }]}>
-            {/* Eye Left */}
-            <View style={styles.eyeBg}>
-              <View style={styles.pupil} />
-            </View>
-            {/* Eye Right */}
-            <View style={styles.eyeBg}>
-              <View style={styles.pupil} />
-            </View>
+          {/* Green Circle */}
+          <View style={[styles.logoCircle, { backgroundColor: colors.primary }]} />
+          {/* Blue rotated shape */}
+          <View style={[styles.logoSquare, { backgroundColor: colors.secondary }]} />
+          {/* Pink Pill with solid white eyes */}
+          <View style={[styles.logoPill, { backgroundColor: colors.tertiary }]}>
+            <View style={styles.eyeCircle} />
+            <View style={styles.eyeCircle} />
           </View>
         </View>
 
-        <Text style={[styles.titleText, { color: colors.text }]}>Patches</Text>
-        <Text style={[styles.subtitleText, { color: colors.textMuted }]}>
-          Stitch the shapes.{'\n'}Solve the puzzle.
+        <Text style={[styles.title, { color: colors.text }]}>Patches</Text>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+          Stitch the shapes.{"\n"}Solve the puzzle.
         </Text>
       </Animated.View>
 
-      {/* ── Primary Play Now CTA ── */}
-      <Animated.View style={[
-        styles.playButtonWrapper,
-        {
-          transform: [{ scale: pulseAnim }]
-        }
-      ]}>
-        <BouncyPressable
-          onPress={handlePlayNow}
-          style={[styles.playButton, { backgroundColor: colors.primary }]}
-        >
-          <Text style={styles.playButtonText}>▶  Play Now</Text>
-        </BouncyPressable>
-      </Animated.View>
+      {/* Button controls wrapper */}
+      <View style={styles.controlsWrapper}>
+        
+        {/* Play Now capsule CTA */}
+        <Animated.View style={[styles.playBtnWrapper, { transform: [{ scale: playPulse }] }]}>
+          <BouncyPressable
+            onPress={handlePlay}
+            style={[styles.playBtn, { backgroundColor: colors.primary }]}
+          >
+            <Text style={styles.playBtnText}>▷  Play Now</Text>
+          </BouncyPressable>
+        </Animated.View>
 
-      {/* ── Secondary Shop & Rewards buttons ── */}
-      <View style={styles.secondaryButtonsRow}>
-        <BouncyPressable
-          onPress={handleShop}
-          style={[styles.secButton, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-        >
-          <Text style={styles.secButtonEmoji}>🛒</Text>
-          <Text style={[styles.secButtonText, { color: colors.text }]}>Shop</Text>
-        </BouncyPressable>
+        {/* Shop and Rewards secondary buttons row */}
+        <View style={styles.secondaryBtnRow}>
+          <BouncyPressable
+            style={[styles.outlineBtn, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+            onPress={handleGoToShop}
+          >
+            <Text style={[styles.outlineBtnText, { color: colors.primary }]}>🛒 Shop</Text>
+          </BouncyPressable>
 
-        <BouncyPressable
-          onPress={handleRewards}
-          style={[styles.secButton, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-        >
-          <Text style={styles.secButtonEmoji}>🎁</Text>
-          <Text style={[styles.secButtonText, { color: colors.text }]}>Rewards</Text>
-        </BouncyPressable>
-      </View>
-
-      {/* ── Daily Deal floating card at the bottom ── */}
-      <View style={[styles.dealCard, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-        <View style={styles.dealLeft}>
-          <View style={[styles.dealIconBox, { backgroundColor: 'rgba(96, 165, 250, 0.12)' }]}>
-            <Text style={styles.dealIcon}>📦</Text>
-          </View>
-          <View style={styles.dealTextCol}>
-            <Text style={styles.dealBadge}>DAILY DEAL</Text>
-            <Text style={[styles.dealTitle, { color: colors.text }]}>Unlock All Packs</Text>
-          </View>
+          <BouncyPressable
+            style={[styles.outlineBtn, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+            onPress={handleGoToRewards}
+          >
+            <Text style={[styles.outlineBtnText, { color: colors.primary }]}>🏆 Rewards</Text>
+          </BouncyPressable>
         </View>
 
+      </View>
+
+      {/* Bottom Daily Deal Card */}
+      <View style={styles.dealContainer}>
         <BouncyPressable
+          style={[styles.dealCard, { backgroundColor: colors.surface, borderColor: colors.outline }]}
           onPress={handleBuyDeal}
-          style={[styles.dealBuyBtn, { backgroundColor: colors.secondary }]}
         >
-          <Text style={styles.dealBuyBtnText}>$4.99</Text>
+          <View style={styles.dealLeft}>
+            <View style={[styles.dealIconBox, { borderColor: colors.secondary }]}>
+              <Text style={styles.dealIconText}>🎁</Text>
+            </View>
+            <View style={styles.dealTextContainer}>
+              <Text style={[styles.dealLabelText, { color: colors.secondary }]}>DAILY DEAL</Text>
+              <Text style={[styles.dealTitleText, { color: colors.text }]}>Unlock All Packs</Text>
+            </View>
+          </View>
+          <View style={[styles.dealPriceBtn, { backgroundColor: colors.secondary }]}>
+            <Text style={styles.dealPriceText}>$4.99</Text>
+          </View>
         </BouncyPressable>
       </View>
-    </Animated.View>
+
+    </SafeAreaView>
   );
 }
 
@@ -184,53 +181,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 24,
-    paddingTop: Platform.OS === 'ios' ? 64 : 48,
-    paddingBottom: 110,
+    paddingTop: Platform.OS === 'ios' ? 50 : 36,
+    paddingBottom: 110, // Keep space for the floating bottom tab bar
   },
-  topStatsRow: {
-    flexDirection: 'row',
+  streakBadgeWrapper: {
     width: '100%',
-    justifyContent: 'space-between',
-    gap: 16,
+    alignItems: 'center',
+    marginTop: 10,
+    zIndex: 20,
   },
-  statPill: {
-    flex: 1,
+  streakBadgeCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 24,
+    borderWidth: 1,
     paddingVertical: 10,
-    paddingHorizontal: 16,
-    gap: 10,
+    paddingHorizontal: 20,
+    gap: 12,
     ...Platform.select({
       ios: {
-        shadowColor: '#4ADE80',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 6,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
       },
       android: {
         elevation: 3,
       },
     }),
   },
-  statEmoji: {
-    fontSize: 22,
+  streakBadgeEmojiCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FFE6E2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  statPillSub: {
+  streakBadgeEmojiText: {
+    fontSize: 18,
+  },
+  streakBadgeTextContainer: {
+    justifyContent: 'center',
+  },
+  streakBadgeLabel: {
     fontSize: 9,
-    fontWeight: '800',
-    color: '#94A3B8',
-    letterSpacing: 1.2,
+    fontWeight: '900',
+    letterSpacing: 1.1,
   },
-  statPillVal: {
+  streakBadgeVal: {
     fontSize: 16,
-    fontWeight: 'bold',
-    marginTop: 2,
+    fontWeight: '900',
+    marginTop: 1,
   },
   logoWrapper: {
     alignItems: 'center',
-    marginTop: 24,
+    marginTop: -20,
   },
   overlappingLogoContainer: {
     width: 180,
@@ -240,23 +246,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
-  baseCircle: {
+  logoCircle: {
     width: 120,
     height: 120,
     borderRadius: 60,
     opacity: 0.8,
     position: 'absolute',
-    transform: [{ translateX: -20 }, { translateY: 20 }],
+    transform: [{ translateX: -24 }, { translateY: 24 }],
   },
-  middleSquare: {
+  logoSquare: {
     width: 110,
     height: 110,
-    borderRadius: 30,
-    opacity: 0.9,
+    borderRadius: 28,
+    opacity: 0.85,
     position: 'absolute',
-    transform: [{ translateX: 24 }, { translateY: -12 }, { rotate: '12deg' }],
+    transform: [{ translateX: 28 }, { translateY: -12 }, { rotate: '15deg' }],
   },
-  topPill: {
+  logoPill: {
     width: 140,
     height: 76,
     borderRadius: 38,
@@ -265,132 +271,125 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 20,
-    transform: [{ rotate: '-12deg' }],
+    gap: 16,
+    transform: [{ rotate: '-10deg' }],
     zIndex: 10,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.15,
-        shadowRadius: 8,
+        shadowOpacity: 0.12,
+        shadowRadius: 6,
       },
       android: {
-        elevation: 6,
+        elevation: 4,
       },
     }),
   },
-  eyeBg: {
+  eyeCircle: {
     width: 24,
     height: 24,
     borderRadius: 12,
     backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  pupil: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#0F172A',
-  },
-  titleText: {
+  title: {
     fontSize: 40,
     fontWeight: '900',
     letterSpacing: -0.5,
     textAlign: 'center',
-    marginTop: 10,
   },
-  subtitleText: {
-    fontSize: 15,
+  subtitle: {
+    fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
-    lineHeight: 20,
-    marginTop: 6,
+    marginTop: 8,
+    lineHeight: 22,
   },
-  playButtonWrapper: {
+  controlsWrapper: {
     width: '100%',
     alignItems: 'center',
-    marginVertical: 16,
+    gap: 16,
+    marginVertical: 20,
   },
-  playButton: {
+  playBtnWrapper: {
     width: '100%',
     maxWidth: 280,
-    height: 68,
-    borderRadius: 34,
+  },
+  playBtn: {
+    width: '100%',
+    height: 58,
+    borderRadius: 29,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       ios: {
         shadowColor: '#4ADE80',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.22,
-        shadowRadius: 10,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
       },
       android: {
-        elevation: 8,
+        elevation: 3,
       },
     }),
   },
-  playButtonText: {
+  playBtnText: {
     color: '#ffffff',
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
-  secondaryButtonsRow: {
+  secondaryBtnRow: {
     flexDirection: 'row',
+    gap: 12,
     width: '100%',
+    maxWidth: 280,
     justifyContent: 'center',
-    gap: 16,
-    marginBottom: 16,
   },
-  secButton: {
+  outlineBtn: {
     flex: 1,
-    maxWidth: 140,
-    height: 50,
-    borderRadius: 25,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1.5,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.03,
+        shadowRadius: 3,
+      },
+      android: {
+        elevation: 1.5,
+      },
+    }),
+  },
+  outlineBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  dealContainer: {
+    width: '100%',
+    maxWidth: 340,
+    marginBottom: 10,
+  },
+  dealCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 12,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
+        shadowOpacity: 0.04,
+        shadowRadius: 6,
       },
       android: {
-        elevation: 2,
-      },
-    }),
-  },
-  secButtonEmoji: {
-    fontSize: 18,
-  },
-  secButtonText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  dealCard: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 20,
-    borderWidth: 1.5,
-    padding: 14,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#60A5FA',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.1,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 4,
+        elevation: 2.5,
       },
     }),
   },
@@ -403,47 +402,36 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dealIcon: {
-    fontSize: 22,
+  dealIconText: {
+    fontSize: 20,
   },
-  dealTextCol: {
+  dealTextContainer: {
     justifyContent: 'center',
   },
-  dealBadge: {
+  dealLabelText: {
     fontSize: 9,
     fontWeight: '900',
-    color: '#60A5FA',
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
   },
-  dealTitle: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    marginTop: 2,
+  dealTitleText: {
+    fontSize: 14,
+    fontWeight: '900',
+    marginTop: 1,
   },
-  dealBuyBtn: {
+  dealPriceBtn: {
     paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
   },
-  dealBuyBtnText: {
+  dealPriceText: {
     color: '#ffffff',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '900',
   },
 });

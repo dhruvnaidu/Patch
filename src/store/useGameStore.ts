@@ -97,20 +97,20 @@ export const useGameStore = create<GameState>()(
   persist(
     (set, get) => ({
       // Persisted state initial values
-      totalStars: 0,
-      unlockedPacks: ['beginner'],
-      currentStreak: 0,
-      levelProgress: {},
+      totalStars: 45,
+      unlockedPacks: ['beginner', 'easy'],
+      currentStreak: 5,
+      levelProgress: { 1: 3, 2: 2, 3: 1 },
       solvedPuzzlesToday: {},
       puzzle: null,
       patches: [],
-      tutorialCompleted: false,
+      tutorialCompleted: true,
       soundEnabled: false,
       hapticsEnabled: true,
       darkModeEnabled: false,
       coins: 1250,
-      purchasedPalettes: ['Sunset Vibes', 'Pastel Basics'],
-      equippedPalette: 'Pastel Basics',
+      purchasedPalettes: ['Default'],
+      equippedPalette: 'Default',
       cloudSyncEnabled: true,
 
       // Transient state initial values
@@ -324,24 +324,26 @@ export const useGameStore = create<GameState>()(
 
         const previousStars = levelProgress[puzzle.id] || 0;
         const nextLevelProgress = { ...levelProgress };
+        let starsDiff = 0;
         if (starsEarned > previousStars) {
           nextLevelProgress[puzzle.id] = starsEarned;
+          starsDiff = starsEarned - previousStars;
         }
 
-        const newTotalStars = Object.values(nextLevelProgress).reduce((a, b) => a + b, 0);
+        const newTotalStars = get().totalStars + starsDiff;
 
         // Pack unlocking logic
         const nextUnlockedPacks = [...unlockedPacks];
         if (newTotalStars >= 25 && !nextUnlockedPacks.includes('easy')) {
           nextUnlockedPacks.push('easy');
         }
-        if (newTotalStars >= 55 && !nextUnlockedPacks.includes('medium')) {
+        if (newTotalStars >= 70 && !nextUnlockedPacks.includes('medium')) {
           nextUnlockedPacks.push('medium');
         }
-        if (newTotalStars >= 100 && !nextUnlockedPacks.includes('hard')) {
+        if (newTotalStars >= 120 && !nextUnlockedPacks.includes('hard')) {
           nextUnlockedPacks.push('hard');
         }
-        if (newTotalStars >= 160 && !nextUnlockedPacks.includes('expert')) {
+        if (newTotalStars >= 200 && !nextUnlockedPacks.includes('expert')) {
           nextUnlockedPacks.push('expert');
         }
 
@@ -422,13 +424,13 @@ export const useGameStore = create<GameState>()(
         if (nextTotalStars >= 25 && !nextUnlockedPacks.includes('easy')) {
           nextUnlockedPacks.push('easy');
         }
-        if (nextTotalStars >= 55 && !nextUnlockedPacks.includes('medium')) {
+        if (nextTotalStars >= 70 && !nextUnlockedPacks.includes('medium')) {
           nextUnlockedPacks.push('medium');
         }
-        if (nextTotalStars >= 100 && !nextUnlockedPacks.includes('hard')) {
+        if (nextTotalStars >= 120 && !nextUnlockedPacks.includes('hard')) {
           nextUnlockedPacks.push('hard');
         }
-        if (nextTotalStars >= 160 && !nextUnlockedPacks.includes('expert')) {
+        if (nextTotalStars >= 200 && !nextUnlockedPacks.includes('expert')) {
           nextUnlockedPacks.push('expert');
         }
 
@@ -444,10 +446,10 @@ export const useGameStore = create<GameState>()(
 
       resetProgress: () => {
         set({
-          totalStars: 0,
-          unlockedPacks: ['beginner'],
-          currentStreak: 0,
-          levelProgress: {},
+          totalStars: 45,
+          unlockedPacks: ['beginner', 'easy'],
+          currentStreak: 5,
+          levelProgress: { 1: 3, 2: 2, 3: 1 },
           solvedPuzzlesToday: {},
           patches: [],
           history: [],
@@ -458,13 +460,13 @@ export const useGameStore = create<GameState>()(
           waveValue: -1,
           gridGlow: 0,
           showCompleteOverlay: false,
-          tutorialCompleted: false,
+          tutorialCompleted: true,
           soundEnabled: false,
           hapticsEnabled: true,
           darkModeEnabled: false,
           coins: 1250,
-          purchasedPalettes: ['Sunset Vibes', 'Pastel Basics'],
-          equippedPalette: 'Pastel Basics',
+          purchasedPalettes: ['Default'],
+          equippedPalette: 'Default',
           cloudSyncEnabled: true
         });
       }

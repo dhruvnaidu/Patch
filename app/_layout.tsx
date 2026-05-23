@@ -49,6 +49,10 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="active-puzzle" />
+        <Stack.Screen name="levels" />
+        <Stack.Screen name="settings" />
+        <Stack.Screen name="store" />
+        <Stack.Screen name="how-to-play" />
       </Stack>
     </View>
   );

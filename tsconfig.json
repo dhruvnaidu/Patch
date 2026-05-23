@@ -2,5 +2,11 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true
-  }
+  },
+  "exclude": [
+    "App.tsx",
+    "index.ts",
+    "node_modules",
+    ".expo"
+  ]
 }

@@ -7,6 +7,7 @@ import { playSound } from '../utils/soundManager';
 
 interface PuzzleBoardProps {
   onInvalidPlacement?: (reason: string) => void;
+  onDragChange?: (cellCount: number | null) => void;
 }
 
 interface DragState {
@@ -46,8 +47,8 @@ const PATCH_COLORS_DARK = [
   '#1B3822'  // deep pale green
 ];
 
-export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
-  const { colors, shadows, isDark } = useTheme();
+export default function PuzzleBoard({ onInvalidPlacement, onDragChange }: PuzzleBoardProps) {
+  const { colors, shadows, isDark, patchColors } = useTheme();
 
   const { 
     puzzle, 
@@ -88,6 +89,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
     placePatch,
     removePatch,
     onInvalidPlacement,
+    onDragChange,
     isAnimatingWin,
     showCompleteOverlay,
     hapticsEnabled,
@@ -111,6 +113,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
       placePatch,
       removePatch,
       onInvalidPlacement,
+      onDragChange,
       isAnimatingWin,
       showCompleteOverlay,
       hapticsEnabled,
@@ -156,7 +159,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
       },
       onPanResponderGrant: (e, gestureState) => {
         const { locationX, locationY } = e.nativeEvent;
-        const { cellSize, rows, cols } = stateRef.current;
+        const { cellSize, rows, cols, onDragChange } = stateRef.current;
         
         const col = Math.floor(locationX / cellSize);
         const row = Math.floor(locationY / cellSize);
@@ -174,10 +177,14 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
 
           setCurrentDrag(initialDrag);
           setIsDragging(false);
+
+          if (onDragChange) {
+            onDragChange(1);
+          }
         }
       },
       onPanResponderMove: (e, gestureState) => {
-        const { cellSize, rows, cols } = stateRef.current;
+        const { cellSize, rows, cols, onDragChange } = stateRef.current;
         const currentDrag = dragRef.current;
         const start = touchStartRef.current;
         if (!currentDrag || !start) return;
@@ -203,6 +210,15 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
 
           setCurrentDrag(nextDrag);
           setIsDragging(true);
+
+          const rMin = Math.min(nextDrag.startRow, nextDrag.endRow);
+          const rMax = Math.max(nextDrag.startRow, nextDrag.endRow);
+          const cMin = Math.min(nextDrag.startCol, nextDrag.endCol);
+          const cMax = Math.max(nextDrag.startCol, nextDrag.endCol);
+          const dragArea = (rMax - rMin + 1) * (cMax - cMin + 1);
+          if (onDragChange) {
+            onDragChange(dragArea);
+          }
         }
       },
       onPanResponderRelease: async (e, gestureState) => {
@@ -217,6 +233,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
           placePatch,
           removePatch,
           onInvalidPlacement,
+          onDragChange,
           hapticsEnabled,
         } = stateRef.current;
 
@@ -225,6 +242,10 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
         touchStartRef.current = null;
         setCurrentDrag(null);
         setIsDragging(false);
+
+        if (onDragChange) {
+          onDragChange(null);
+        }
 
         if (!currentDrag || !start) return;
 
@@ -326,9 +347,6 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
     }
   }
 
-  // 2. Map colors based on theme
-  const patchColorsList = isDark ? PATCH_COLORS_DARK : PATCH_COLORS_LIGHT;
-
   return (
     <Animated.View
       style={[
@@ -338,7 +356,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
           height: boardSize,
           transform: [{ translateX: shakeAnim }],
           backgroundColor: colors.background,
-          borderColor: colors.primary,
+          borderColor: colors.outline,
           shadowColor: colors.shadow
         },
       ]}
@@ -360,11 +378,13 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
             style={[
               styles.gridCell,
               {
-                left: c * cellSize,
-                top: r * cellSize,
-                width: cellSize,
-                height: cellSize,
-                borderColor: colors.border,
+                left: c * cellSize + 1,
+                top: r * cellSize + 1,
+                width: cellSize - 2,
+                height: cellSize - 2,
+                backgroundColor: colors.surfaceContainer,
+                borderColor: colors.outline,
+                borderRadius: 4,
               },
               isHintHighlighted && {
                 borderWidth: 2,
@@ -393,7 +413,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
         const pw = patch.width * cellSize;
         const ph = patch.height * cellSize;
 
-        const color = patchColorsList[patch.clueIndex % patchColorsList.length];
+        const color = patchColors[patch.clueIndex % patchColors.length];
 
         return (
           <View
@@ -401,10 +421,10 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
             style={[
               styles.patchOverlay,
               {
-                left: px + 2,
-                top: py + 2,
-                width: pw - 4,
-                height: ph - 4,
+                left: px + 1,
+                top: py + 1,
+                width: pw - 2,
+                height: ph - 2,
                 backgroundColor: color,
                 borderColor: colors.primary,
               }
@@ -426,6 +446,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
         
         const hasArea = clue.area !== undefined && clue.area !== null;
         const hasShape = clue.shape !== undefined && clue.shape !== null;
+        const patchColor = patchColors[idx % patchColors.length];
 
         // Custom Clue Shape Components
         const renderClueShape = () => {
@@ -447,7 +468,7 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
               style={[
                 styles.clueShapeIcon, 
                 shapeStyle, 
-                { borderColor: colors.primary }
+                { borderColor: patchColor, borderWidth: 2 }
               ]} 
             />
           );
@@ -472,8 +493,8 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
               <Text style={[
                 styles.clueNumberText,
                 { 
-                  color: colors.primary,
-                  fontSize: hasShape ? cellSize * 0.26 : cellSize * 0.36
+                  color: patchColor,
+                  fontSize: hasShape ? cellSize * 0.28 : cellSize * 0.38
                 }
               ]}>
                 {clue.area}
@@ -499,12 +520,12 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
           style={[
             styles.dragPreview,
             {
-              left: Math.min(currentDrag.startCol, currentDrag.endCol) * cellSize + 2,
-              top: Math.min(currentDrag.startRow, currentDrag.endRow) * cellSize + 2,
-              width: (Math.abs(currentDrag.endCol - currentDrag.startCol) + 1) * cellSize - 4,
-              height: (Math.abs(currentDrag.endRow - currentDrag.startRow) + 1) * cellSize - 4,
+              left: Math.min(currentDrag.startCol, currentDrag.endCol) * cellSize + 1,
+              top: Math.min(currentDrag.startRow, currentDrag.endRow) * cellSize + 1,
+              width: (Math.abs(currentDrag.endCol - currentDrag.startCol) + 1) * cellSize - 2,
+              height: (Math.abs(currentDrag.endRow - currentDrag.startRow) + 1) * cellSize - 2,
               borderColor: colors.primary,
-              backgroundColor: isDark ? 'rgba(233, 155, 135, 0.2)' : 'rgba(120, 48, 33, 0.15)',
+              backgroundColor: colors.primary + '33', // 20% transparency theme primary
             }
           ]}
           pointerEvents="none"
@@ -517,10 +538,10 @@ export default function PuzzleBoard({ onInvalidPlacement }: PuzzleBoardProps) {
           style={[
             styles.invalidFlashOverlay,
             {
-              left: invalidPatch.col * cellSize + 2,
-              top: invalidPatch.row * cellSize + 2,
-              width: invalidPatch.width * cellSize - 4,
-              height: invalidPatch.height * cellSize - 4,
+              left: invalidPatch.col * cellSize + 1,
+              top: invalidPatch.row * cellSize + 1,
+              width: invalidPatch.width * cellSize - 2,
+              height: invalidPatch.height * cellSize - 2,
               opacity: flashAnim,
             },
           ]}
