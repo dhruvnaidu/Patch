@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Patches: Soft Geometric - Rewards</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600&amp;family=Quicksand:wght@700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#4ADE80",
+                        "background-light": "#F0FDF4",
+                        "background-dark": "#0F172A",
+                        "surface": "#FFFFFF",
+                        "text-main": "#0F172A",
+                        "muted": "#94A3B8",
+                        "accent-blue": "#60A5FA",
+                        "accent-pink": "#F472B6",
+                        "coin": "#FBBF24"
+                    },
+                    fontFamily: {
+                        "display": ["Quicksand", "sans-serif"],
+                        "body": ["Nunito", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "1rem",
+                        "xl": "1.5rem",
+                        "full": "9999px",
+                        "card": "24px",
+                        "pill": "99px",
+                        "puzzle": "16px"
+                    },
+                    boxShadow: {
+                        "soft": "0 12px 24px -4px rgba(74, 222, 128, 0.15)",
+                        "floating": "0 20px 40px -8px rgba(96, 165, 250, 0.25)",
+                        "pink-glow": "0 12px 24px -4px rgba(244, 114, 182, 0.3)"
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'pulse-soft': 'pulse 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            background-color: theme('colors.background-light');
+            color: theme('colors.text-main');
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Smooth scrolling for the whole page */
+        html { scroll-behavior: smooth; }
+
+        /* Custom scrollbar hiding for cleaner look on mobile */
+        ::-webkit-scrollbar { display: none; }
+        
+        .active-nav-dot {
+            position: absolute;
+            bottom: -8px;
+            width: 6px;
+            height: 6px;
+            background-color: theme('colors.primary');
+            border-radius: 50%;
+        }
+
+        /* Press effect for buttons/cards */
+        .pressable { transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1); }
+        .pressable:active { transform: scale(0.96) translateY(2px); }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="font-body min-h-screen flex flex-col overflow-x-hidden pb-[80px]">
+<!-- Sticky Header -->
+<header class="sticky top-0 z-50 bg-background-light/90 backdrop-blur-md px-4 py-4 flex items-center justify-between">
+<h1 class="font-display text-text-main text-2xl tracking-tight">Rewards</h1>
+<div class="flex items-center bg-surface px-4 py-2 rounded-pill shadow-soft">
+<span class="material-symbols-outlined text-coin mr-2" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+<span class="font-display text-text-main text-lg">1,250</span>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 py-2 space-y-6">
+<!-- Featured: Mystery Box -->
+<section>
+<h2 class="font-display text-text-main text-xl mb-4 ml-1">Daily Special</h2>
+<div class="bg-accent-pink rounded-card p-6 flex flex-col items-center justify-center text-surface shadow-pink-glow relative overflow-hidden pressable cursor-pointer animate-pulse-soft" onclick="triggerConfetti(this)">
+<!-- Decorative background elements -->
+<div class="absolute top-[-20%] left-[-10%] w-32 h-32 bg-white/20 rounded-full blur-xl"></div>
+<div class="absolute bottom-[-20%] right-[-10%] w-24 h-24 bg-white/20 rounded-full blur-lg"></div>
+<span class="material-symbols-outlined text-[64px] mb-2 animate-bounce-slow" style="font-variation-settings: 'FILL' 1;">redeem</span>
+<h3 class="font-display text-2xl mb-1 text-center">Mystery Box</h3>
+<p class="font-body font-semibold text-white/90 text-sm mb-4 text-center">Unlock random colors &amp; patterns!</p>
+<button class="bg-surface text-accent-pink font-display px-6 py-2 rounded-pill shadow-sm flex items-center gap-2 pressable">
+<span class="material-symbols-outlined text-coin text-xl" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+                    500
+                </button>
+</div>
+</section>
+<!-- Grid: Palettes & Patterns -->
+<section>
+<h2 class="font-display text-text-main text-xl mb-4 ml-1">Color Palettes</h2>
+<div class="grid grid-cols-2 gap-4">
+<!-- Equipped Item -->
+<div class="bg-surface rounded-card p-4 flex flex-col shadow-soft pressable">
+<div class="h-20 w-full rounded-puzzle mb-3 flex overflow-hidden">
+<div class="flex-1 bg-[#FF7E67]"></div>
+<div class="flex-1 bg-[#FFB067]"></div>
+<div class="flex-1 bg-[#FFE367]"></div>
+</div>
+<h4 class="font-display text-text-main text-base mb-1 truncate">Sunset Vibes</h4>
+<p class="font-body text-muted text-xs mb-3">Owned</p>
+<button class="mt-auto w-full bg-primary text-text-main font-display py-2 rounded-pill shadow-sm text-sm pressable">
+                        Equipped
+                    </button>
+</div>
+<!-- Purchasable Item -->
+<div class="bg-surface rounded-card p-4 flex flex-col shadow-soft pressable">
+<div class="h-20 w-full rounded-puzzle mb-3 flex overflow-hidden">
+<div class="flex-1 bg-[#4ECDC4]"></div>
+<div class="flex-1 bg-[#C7F464]"></div>
+<div class="flex-1 bg-[#556270]"></div>
+</div>
+<h4 class="font-display text-text-main text-base mb-1 truncate">Ocean Breeze</h4>
+<p class="font-body text-muted text-xs mb-3">Palette</p>
+<button class="mt-auto w-full bg-accent-blue text-surface font-display py-2 rounded-pill shadow-sm flex items-center justify-center gap-1 text-sm pressable">
+<span class="material-symbols-outlined text-coin text-base" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+                        300
+                    </button>
+</div>
+<!-- Purchasable Item -->
+<div class="bg-surface rounded-card p-4 flex flex-col shadow-soft pressable">
+<div class="h-20 w-full rounded-puzzle mb-3 flex overflow-hidden">
+<div class="flex-1 bg-[#FF007F]"></div>
+<div class="flex-1 bg-[#7FFF00]"></div>
+<div class="flex-1 bg-[#00FFFF]"></div>
+</div>
+<h4 class="font-display text-text-main text-base mb-1 truncate">Neon Dreams</h4>
+<p class="font-body text-muted text-xs mb-3">Palette</p>
+<button class="mt-auto w-full bg-accent-blue text-surface font-display py-2 rounded-pill shadow-sm flex items-center justify-center gap-1 text-sm pressable">
+<span class="material-symbols-outlined text-coin text-base" style="font-variation-settings: 'FILL' 1;">monetization_on</span>
+                        500
+                    </button>
+</div>
+<!-- Owned, Not Equipped -->
+<div class="bg-surface rounded-card p-4 flex flex-col shadow-soft pressable">
+<div class="h-20 w-full rounded-puzzle mb-3 flex overflow-hidden">
+<div class="flex-1 bg-[#FFB3BA]"></div>
+<div class="flex-1 bg-[#FFDFBA]"></div>
+<div class="flex-1 bg-[#FFFFBA]"></div>
+</div>
+<h4 class="font-display text-text-main text-base mb-1 truncate">Pastel Basics</h4>
+<p class="font-body text-muted text-xs mb-3">Owned</p>
+<button class="mt-auto w-full bg-background-light text-text-main font-display py-2 rounded-pill text-sm pressable">
+                        Equip
+                    </button>
+</div>
+</div>
+</section>
+<!-- Spacer for bottom nav -->
+<div class="h-4"></div>
+</main>
+<!-- BottomNavBar (Shared Component) -->
+<div class="fixed bottom-0 left-0 right-0 z-50">
+<div class="flex gap-2 border-t border-[#e7f3ec] bg-surface px-4 pb-6 pt-3 shadow-[0_-10px_20px_-10px_rgba(0,0,0,0.05)] rounded-t-card">
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-muted" href="#">
+<div class="flex h-8 items-center justify-center pressable">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 0;">home</span>
+</div>
+<p class="text-xs font-body font-semibold leading-normal tracking-[0.015em]">Home</p>
+</a>
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-muted" href="#">
+<div class="flex h-8 items-center justify-center pressable">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 0;">grid_view</span>
+</div>
+<p class="text-xs font-body font-semibold leading-normal tracking-[0.015em]">Levels</p>
+</a>
+<!-- Active State -->
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-primary relative" href="#">
+<div class="flex h-8 items-center justify-center pressable transform -translate-y-1">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<p class="text-xs font-body font-semibold leading-normal tracking-[0.015em]">Rewards</p>
+<div class="active-nav-dot"></div>
+</a>
+<a class="just flex flex-1 flex-col items-center justify-end gap-1 text-muted" href="#">
+<div class="flex h-8 items-center justify-center pressable">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 0;">settings</span>
+</div>
+<p class="text-xs font-body font-semibold leading-normal tracking-[0.015em]">Settings</p>
+</a>
+</div>
+</div>
+<!-- Simple inline script for button interactions (mocking state change) -->
+<script>
+        // Mock equip functionality
+        document.querySelectorAll('button').forEach(btn => {
+            if(btn.textContent.trim() === 'Equip') {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    // Reset others
+                    document.querySelectorAll('button').forEach(b => {
+                        if(b.textContent.trim() === 'Equipped') {
+                            b.className = "mt-auto w-full bg-background-light text-text-main font-display py-2 rounded-pill text-sm pressable";
+                            b.textContent = "Equip";
+                        }
+                    });
+                    // Set active
+                    this.className = "mt-auto w-full bg-primary text-text-main font-display py-2 rounded-pill shadow-sm text-sm pressable";
+                    this.textContent = "Equipped";
+                });
+            }
+        });
+
+        // Simple interaction feedback for mystery box
+        function triggerConfetti(el) {
+            el.style.transform = "scale(0.9)";
+            setTimeout(() => {
+                el.style.transform = "scale(1)";
+                // Ideally trigger a modal here
+            }, 150);
+        }
+    </script>
+</body></html>

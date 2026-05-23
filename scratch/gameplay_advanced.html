@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Gameplay - Soft Geometric</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600&amp;family=Quicksand:wght@700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        "colors": {
+                "on-secondary-fixed-variant": "#07513f",
+                "on-surface": "#1b1c1a",
+                "on-primary": "#ffffff",
+                "surface-container-low": "#fff0ee",
+                "on-primary-container": "#ffcdc3",
+                "surface-container": "#fbeae7",
+                "on-primary-fixed": "#3d0600",
+                "primary-fixed": "#ffdad3",
+                "on-surface-variant": "#54433f",
+                "secondary-fixed": "#aff0d8",
+                "inverse-surface": "#382e2c",
+                "inverse-on-surface": "#feedea",
+                "primary-fixed-dim": "#ffb4a4",
+                "on-secondary-fixed": "#002118",
+                "on-tertiary-container": "#e4d0ff",
+                "primary-container": "#964736",
+                "secondary-fixed-dim": "#93d3bc",
+                "tertiary": "#53397b",
+                "surface-bright": "#fff8f6",
+                "surface-container-lowest": "#ffffff",
+                "primary": "#783021",
+                "outline": "#87726e",
+                "surface-variant": "#efdfdc",
+                "on-background": "#221a18",
+                "tertiary-fixed-dim": "#d5baff",
+                "on-error": "#ffffff",
+                "on-error-container": "#93000a",
+                "on-secondary-container": "#2e6d5a",
+                "on-tertiary-fixed": "#26084d",
+                "outline-variant": "#dac1bc",
+                "surface-tint": "#964736",
+                "on-tertiary": "#ffffff",
+                "inverse-primary": "#ffb4a4",
+                "on-primary-fixed-variant": "#783021",
+                "secondary-container": "#acedd5",
+                "tertiary-fixed": "#ecdcff",
+                "on-secondary": "#ffffff",
+                "background": "#fff8f6",
+                "surface-dim": "#e7d7d3",
+                "error-container": "#ffdad6",
+                "on-tertiary-fixed-variant": "#53397c",
+                "surface-container-high": "#f5e5e1",
+                "secondary": "#296956",
+                "error": "#ba1a1a",
+                "tertiary-container": "#6b5195",
+                "surface-container-highest": "#efdfdc",
+                "surface": "#fbf9f5",
+                "sunny-yellow": "#ff9b85"
+        },
+        "borderRadius": {
+                "DEFAULT": "0.25rem",
+                "lg": "0.5rem",
+                "xl": "0.75rem",
+                "2xl": "1.5rem",
+                "full": "9999px"
+        },
+        "spacing": {
+                "xs": "4px",
+                "lg": "24px",
+                "gutter-game": "12px",
+                "xl": "32px",
+                "md": "16px",
+                "sm": "12px",
+                "margin-mobile": "20px",
+                "base": "8px"
+        },
+        "fontFamily": {
+                "headline-md": [
+                        "Quicksand"
+                ],
+                "headline-sm": [
+                        "Quicksand"
+                ],
+                "body-md": [
+                        "Quicksand"
+                ],
+                "display-lg": [
+                        "Quicksand"
+                ],
+                "label-xl": [
+                        "Quicksand"
+                ],
+                "body-lg": [
+                        "Quicksand"
+                ],
+                "puzzle-num": [
+                        "Fredoka"
+                ]
+        },
+        "fontSize": {
+                "headline-md": [
+                        "28px",
+                        {
+                                "lineHeight": "36px",
+                                "fontWeight": "700"
+                        }
+                ],
+                "headline-sm": [
+                        "22px",
+                        {
+                                "lineHeight": "28px",
+                                "fontWeight": "600"
+                        }
+                ],
+                "body-md": [
+                        "16px",
+                        {
+                                "lineHeight": "24px",
+                                "fontWeight": "500"
+                        }
+                ],
+                "display-lg": [
+                        "40px",
+                        {
+                                "lineHeight": "48px",
+                                "fontWeight": "700"
+                        }
+                ],
+                "label-xl": [
+                        "32px",
+                        {
+                                "lineHeight": "32px",
+                                "letterSpacing": "1px",
+                                "fontWeight": "700"
+                        }
+                ],
+                "body-lg": [
+                        "18px",
+                        {
+                                "lineHeight": "26px",
+                                "fontWeight": "500"
+                        }
+                ],
+                "puzzle-num": [
+                        "24px",
+                        {
+                                "lineHeight": "24px",
+                                "fontWeight": "600"
+                        }
+                ]
+        },
+        boxShadow: {
+          'soft': '0 12px 24px -4px rgba(74, 222, 128, 0.15)',
+          'floating': '0 20px 40px -8px rgba(96, 165, 250, 0.25)',
+          'inner-soft': 'inset 0 4px 6px -1px rgba(0, 0, 0, 0.05), inset 0 2px 4px -1px rgba(0, 0, 0, 0.03)',
+        }
+      },
+    },
+  }
+</script>
+<style>
+  body {
+    background-color: theme('colors.background');
+    font-family: theme('fontFamily.body-md');
+    color: theme('colors.on-background');
+    /* Prevent pull-to-refresh on mobile for a native app feel */
+    overscroll-behavior-y: none;
+  }
+  
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: theme('fontFamily.headline-md');
+  }
+
+  .material-symbols-outlined {
+    font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 24
+  }
+
+  /* Puzzle piece interaction styles */
+  .puzzle-piece {
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    cursor: grab;
+    touch-action: none; /* Important for custom drag logic */
+  }
+  
+  .puzzle-piece:active, .puzzle-piece.dragging {
+    transform: scale(1.1) translateY(-8px);
+    box-shadow: theme('boxShadow.floating');
+    cursor: grabbing;
+    z-index: 50;
+  }
+
+  /* Grid cell snap-to zone */
+  .grid-cell {
+    transition: background-color 0.2s ease;
+  }
+  .grid-cell.drag-over {
+    background-color: rgba(48, 232, 116, 0.2); /* primary color tinted */
+  }
+
+  /* Hide scrollbar for piece tray */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+</head>
+<body class="min-h-[884px] flex flex-col relative overflow-hidden text-on-background bg-background">
+<!-- Floating Top Bar -->
+<header class="w-full flex items-center justify-between p-4 z-10 bg-surface/70 backdrop-blur-md sticky top-0 border-b border-outline-variant/30">
+<button aria-label="Undo" class="w-12 h-12 flex items-center justify-center rounded-xl bg-surface-container-low text-on-surface shadow-sm transition-transform active:scale-95">
+<span class="material-symbols-outlined text-2xl" data-icon="undo">undo</span>
+</button>
+<div class="font-puzzle-num text-headline-sm tracking-widest text-center flex-1 drop-shadow-sm text-on-surface">
+      02:45
+    </div>
+<div class="flex items-center gap-2">
+<button aria-label="Hint" class="w-12 h-12 flex items-center justify-center rounded-xl bg-surface-container-low text-on-surface shadow-sm transition-transform active:scale-95">
+<span class="material-symbols-outlined text-2xl" data-icon="lightbulb">lightbulb</span>
+</button>
+<button aria-label="Help" class="w-12 h-12 flex items-center justify-center rounded-xl bg-surface-container-low text-on-surface shadow-sm transition-transform active:scale-95">
+<span class="material-symbols-outlined text-2xl" data-icon="help">help</span>
+</button>
+</div>
+</header>
+<!-- Main Play Area -->
+<main class="flex-1 flex flex-col items-center justify-center pt-8 pb-[160px] px-4 w-full max-w-md mx-auto z-0">
+<!-- Puzzle Board Container -->
+<!-- Responsive sizing: max 320px, scales down on small screens -->
+<div class="w-full max-w-[320px] aspect-square bg-surface-container-lowest rounded-[24px] shadow-sm border border-outline-variant/30 p-3 relative" id="puzzle-board">
+<!-- 6x6 Grid Background -->
+<div class="w-full h-full grid grid-cols-6 grid-rows-6 gap-[2px] rounded-[16px] overflow-hidden bg-surface-variant p-1">
+<!-- Row 1 -->
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-primary-fixed rounded-md w-full h-full flex items-center justify-center text-on-primary font-puzzle-num">4</div>
+<div class="grid-cell bg-primary-fixed rounded-md w-full h-full flex items-center justify-center text-on-primary">
+<div class="w-4 h-6 border-2 border-white rounded-sm"></div>
+</div>
+<div class="grid-cell bg-primary-fixed rounded-md w-full h-full"></div>
+<!-- Row 2 -->
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-primary-fixed rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<!-- Row 3 -->
+<div class="grid-cell bg-secondary-fixed rounded-md w-full h-full"></div>
+<div class="grid-cell bg-secondary-fixed rounded-md w-full h-full"></div>
+<div class="grid-cell bg-secondary-fixed rounded-md w-full h-full flex items-center justify-center text-on-secondary-fixed font-puzzle-num">6</div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-tertiary-fixed rounded-md w-full h-full flex items-center justify-center text-on-tertiary-fixed">
+<div class="w-5 h-5 border-2 border-white rounded-sm"></div>
+</div>
+<div class="grid-cell bg-tertiary-fixed rounded-md w-full h-full"></div>
+<!-- Row 4 -->
+<div class="grid-cell bg-secondary-fixed rounded-md w-full h-full"></div>
+<div class="grid-cell bg-secondary-fixed rounded-md w-full h-full flex items-center justify-center text-on-secondary-fixed">
+<div class="w-6 h-4 border-2 border-white rounded-sm"></div>
+</div>
+<div class="grid-cell bg-secondary-fixed rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-tertiary-fixed rounded-md w-full h-full"></div>
+<div class="grid-cell bg-tertiary-fixed rounded-md w-full h-full"></div>
+<!-- Row 5 -->
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<!-- Row 6 -->
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+<div class="grid-cell bg-surface-container-lowest rounded-md w-full h-full"></div>
+</div>
+</div>
+</main>
+<!-- Fixed Bottom Piece Tray -->
+<div class="fixed bottom-0 left-0 right-0 h-[140px] bg-surface/80 backdrop-blur-md rounded-t-[24px] shadow-[0_-8px_30px_-10px_rgba(0,0,0,0.05)] border-t border-outline-variant/30 z-20 flex items-center">
+<!-- Horizontally scrolling container -->
+<div class="w-full h-full flex items-center gap-6 px-6 overflow-x-auto no-scrollbar snap-x snap-mandatory">
+<!-- Puzzle Piece 1: L-Shape Mint -->
+<div class="puzzle-piece shrink-0 w-20 h-20 bg-secondary-fixed rounded-[12px] shadow-sm border border-secondary-fixed-dim/30 snap-center flex items-center justify-center relative touch-none" draggable="true">
+<!-- Visual representation of shape -->
+<div class="w-full h-full absolute inset-0 rounded-[12px] overflow-hidden pointer-events-none opacity-50" style="background: radial-gradient(circle at top left, rgba(255,255,255,0.4), transparent); mix-blend-mode: overlay;"></div>
+</div>
+<!-- Puzzle Piece 2: Line Pink -->
+<div class="puzzle-piece shrink-0 w-24 h-12 bg-primary-fixed rounded-[12px] shadow-sm border border-primary-fixed-dim/30 snap-center flex items-center justify-center relative touch-none" draggable="true">
+<div class="w-full h-full absolute inset-0 rounded-[12px] overflow-hidden pointer-events-none opacity-50" style="background: linear-gradient(180deg, rgba(255,255,255,0.3) 0%, transparent 100%); mix-blend-mode: overlay;"></div>
+</div>
+<!-- Puzzle Piece 3: Square Blue -->
+<div class="puzzle-piece shrink-0 w-16 h-16 bg-tertiary-fixed rounded-[12px] shadow-sm border border-tertiary-fixed-dim/30 snap-center flex items-center justify-center relative touch-none" draggable="true">
+<div class="w-full h-full absolute inset-0 rounded-[12px] overflow-hidden pointer-events-none opacity-50" style="background: linear-gradient(135deg, rgba(255,255,255,0.4) 0%, transparent 100%); mix-blend-mode: overlay;"></div>
+</div>
+<!-- Puzzle Piece 4: Small Dot Mint -->
+<div class="puzzle-piece shrink-0 w-12 h-12 bg-sunny-yellow rounded-[12px] shadow-sm border border-sunny-yellow/30 snap-center flex items-center justify-center relative touch-none" draggable="true">
+<div class="w-full h-full absolute inset-0 rounded-[12px] overflow-hidden pointer-events-none opacity-50" style="background: radial-gradient(circle at center, rgba(255,255,255,0.3), transparent); mix-blend-mode: overlay;"></div>
+</div>
+</div>
+</div>
+<!-- Micro-interactions Script -->
+<script>
+    // Simple drag simulation classes for visual effect
+    const pieces = document.querySelectorAll('.puzzle-piece');
+    
+    pieces.forEach(piece => {
+      piece.addEventListener('touchstart', () => {
+        piece.classList.add('dragging');
+        // Vibrate if supported (Haptics)
+        if (navigator.vibrate) navigator.vibrate(10);
+      }, {passive: true});
+      
+      piece.addEventListener('touchend', () => {
+        piece.classList.remove('dragging');
+      });
+
+      // Mouse events for desktop testing
+      piece.addEventListener('mousedown', () => piece.classList.add('dragging'));
+      document.addEventListener('mouseup', () => {
+        pieces.forEach(p => p.classList.remove('dragging'));
+      });
+    });
+  </script>
+</body></html>

@@ -1,0 +1,228 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Patches - Main Menu</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700&amp;family=Quicksand:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#30e874", // Instructed primary overriding PRD's #4ADE80 for consistency with provided config
+                        "background-light": "#f6f8f7", // Instructed background
+                        "background-dark": "#112117",
+                        // Adding specific palette colors from PRD as custom extensions
+                        "app-bg": "#F0FDF4",
+                        "surface": "#FFFFFF",
+                        "text-main": "#0F172A",
+                        "muted": "#94A3B8",
+                        "accent-blue": "#60A5FA",
+                        "accent-pink": "#F472B6",
+                    },
+                    fontFamily: {
+                        "display": ["Quicksand", "sans-serif"],
+                        "body": ["Nunito", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem", 
+                        "lg": "1rem", 
+                        "xl": "1.5rem", // 24px equivalent for cards
+                        "full": "9999px" // Pill shape
+                    },
+                    boxShadow: {
+                        'soft': '0 12px 24px -4px rgba(48, 232, 116, 0.15)', // Tinted shadow based on primary color
+                        'floating': '0 20px 40px -8px rgba(96, 165, 250, 0.25)'
+                    },
+                    keyframes: {
+                        pulseSoft: {
+                            '0%, 100%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.05)' },
+                        },
+                        bounceSmall: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-4px)' },
+                        }
+                    },
+                    animation: {
+                        'pulse-soft': 'pulseSoft 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'bounce-nav': 'bounceSmall 0.3s ease-in-out'
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        /* Base styles focusing on the soft geometric theme */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: theme('colors.app-bg');
+            color: theme('colors.text-main');
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        /* Nav Icon Active State Styling */
+        .nav-item.active .material-symbols-outlined {
+            color: theme('colors.primary');
+            font-variation-settings: 'FILL' 1;
+        }
+        
+        .nav-item.active .nav-indicator {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Hide scrollbar but keep functionality if needed */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="flex items-center justify-center min-h-screen w-full bg-app-bg sm:bg-gray-100">
+<!-- Mobile App Container -->
+<main class="relative flex flex-col w-full h-screen max-h-screen sm:max-w-[400px] sm:h-[850px] sm:rounded-[40px] sm:shadow-2xl bg-app-bg overflow-hidden mx-auto">
+<!-- Main Content Area -->
+<div class="flex-1 flex flex-col items-center justify-center px-6 pb-32">
+<!-- Daily Streak Floating Card -->
+<div class="absolute top-12 left-0 right-0 flex justify-center w-full px-6 z-10">
+<div class="flex items-center gap-3 bg-surface px-6 py-4 rounded-xl shadow-soft">
+<div class="flex items-center justify-center w-10 h-10 rounded-full bg-accent-pink/20 text-accent-pink">
+<span class="material-symbols-outlined" style="font-size: 24px; font-variation-settings: 'FILL' 1;">local_fire_department</span>
+</div>
+<div>
+<p class="text-xs font-bold text-muted uppercase tracking-wider mb-0.5">Daily Streak</p>
+<p class="font-display font-bold text-xl text-text-main leading-none">5 Days</p>
+</div>
+</div>
+</div>
+<!-- Hero Logo Area -->
+<div class="flex flex-col items-center justify-center mt-16 mb-20 w-full relative">
+<!-- Abstract Geometric Logo constructed with CSS/SVG -->
+<div class="relative w-48 h-48 flex items-center justify-center">
+<!-- Base Shape - Mint Circle -->
+<div class="absolute w-32 h-32 bg-primary rounded-full opacity-80 shadow-floating transform -translate-x-6 translate-y-6"></div>
+<!-- Middle Shape - Blue Rounded Square -->
+<div class="absolute w-28 h-28 bg-accent-blue rounded-[32px] opacity-90 shadow-floating transform translate-x-8 -translate-y-4 rotate-12"></div>
+<!-- Top Shape - Pink Pill -->
+<div class="absolute w-36 h-20 bg-accent-pink rounded-full opacity-95 shadow-soft transform -rotate-12 z-10 flex items-center justify-center">
+<!-- Playful eye or central detail -->
+<div class="w-6 h-6 bg-surface rounded-full shadow-inner absolute -mt-2 -ml-8"></div>
+<div class="w-6 h-6 bg-surface rounded-full shadow-inner absolute -mt-2 ml-8"></div>
+</div>
+</div>
+<h1 class="font-display font-bold text-4xl text-text-main mt-8 tracking-tight">Patches</h1>
+<p class="text-muted font-semibold mt-2 text-center max-w-[250px]">Stitch the shapes.<br>Solve the puzzle.</p>
+</div>
+<!-- Primary Call to Action -->
+<div class="w-full flex justify-center mt-auto mb-8 z-20">
+<button class="w-full max-w-[280px] h-20 bg-primary rounded-full shadow-soft flex items-center justify-center gap-3 text-surface font-display font-bold text-2xl transition-transform active:scale-95 hover:brightness-105 animate-pulse-soft overflow-hidden relative group" onclick="handlePlayClick(this)">
+<!-- Button content -->
+<span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+<span>Play Now</span>
+<!-- Ripple effect container -->
+<span class="absolute inset-0 rounded-full bg-white opacity-0 group-active:opacity-20 transition-opacity duration-300"></span>
+</button>
+</div>
+</div>
+<!-- Shared BottomNavBar (Strictly Applied) -->
+<div class="absolute bottom-0 w-full z-30">
+<div class="flex gap-2 border-t border-primary/10 bg-surface px-4 pb-6 pt-3 rounded-t-[32px] shadow-[0_-10px_40px_-10px_rgba(48,232,116,0.1)]">
+<!-- Home (Active) -->
+<a class="nav-item active flex flex-1 flex-col items-center justify-end gap-1 rounded-full text-muted transition-colors duration-200" href="#" onclick="handleNavClick(event, this)">
+<div class="flex h-12 w-full items-center justify-center relative">
+<span class="material-symbols-outlined text-3xl transition-transform duration-300" data-icon="House">house</span>
+<div class="nav-indicator absolute bottom-0 w-1.5 h-1.5 bg-primary rounded-full opacity-0 scale-0 transition-all duration-300 transform translate-y-3"></div>
+</div>
+</a>
+<!-- Levels -->
+<a class="nav-item flex flex-1 flex-col items-center justify-end gap-1 text-muted transition-colors duration-200" href="#" onclick="handleNavClick(event, this)">
+<div class="flex h-12 w-full items-center justify-center relative">
+<span class="material-symbols-outlined text-3xl transition-transform duration-300" data-icon="SquaresFour">square</span>
+<div class="nav-indicator absolute bottom-0 w-1.5 h-1.5 bg-primary rounded-full opacity-0 scale-0 transition-all duration-300 transform translate-y-3"></div>
+</div>
+</a>
+<!-- Rewards -->
+<a class="nav-item flex flex-1 flex-col items-center justify-end gap-1 text-muted transition-colors duration-200" href="#" onclick="handleNavClick(event, this)">
+<div class="flex h-12 w-full items-center justify-center relative">
+<span class="material-symbols-outlined text-3xl transition-transform duration-300" data-icon="Gift">card_giftcard</span>
+<div class="nav-indicator absolute bottom-0 w-1.5 h-1.5 bg-primary rounded-full opacity-0 scale-0 transition-all duration-300 transform translate-y-3"></div>
+</div>
+</a>
+<!-- Settings -->
+<a class="nav-item flex flex-1 flex-col items-center justify-end gap-1 text-muted transition-colors duration-200" href="#" onclick="handleNavClick(event, this)">
+<div class="flex h-12 w-full items-center justify-center relative">
+<span class="material-symbols-outlined text-3xl transition-transform duration-300" data-icon="Gear">search_gear</span>
+<div class="nav-indicator absolute bottom-0 w-1.5 h-1.5 bg-primary rounded-full opacity-0 scale-0 transition-all duration-300 transform translate-y-3"></div>
+</div>
+</a>
+</div>
+</div>
+</main>
+<!-- Interactions Script -->
+<script>
+        function handlePlayClick(button) {
+            // Momentarily pause the pulsing animation to show the press effect clearly
+            button.classList.remove('animate-pulse-soft');
+            
+            // Add a visual ripple or press state
+            button.style.transform = 'scale(0.95)';
+            
+            setTimeout(() => {
+                button.style.transform = '';
+                // In a real app, this would route to the Gameplay screen
+                console.log('Navigating to highest unlocked level...');
+                
+                // Resume animation shortly after
+                setTimeout(() => {
+                    button.classList.add('animate-pulse-soft');
+                }, 300);
+            }, 150);
+        }
+
+        function handleNavClick(event, element) {
+            event.preventDefault();
+            
+            // Remove active class from all items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                const icon = item.querySelector('.material-symbols-outlined');
+                icon.style.fontVariationSettings = "'FILL' 0";
+                icon.classList.remove('animate-bounce-nav');
+            });
+
+            // Add active class to clicked item
+            element.classList.add('active');
+            
+            // Trigger bounce animation on icon
+            const icon = element.querySelector('.material-symbols-outlined');
+            icon.classList.remove('animate-bounce-nav'); // reset
+            void icon.offsetWidth; // trigger reflow
+            icon.classList.add('animate-bounce-nav');
+        }
+        
+        // Initialize active state on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const activeNav = document.querySelector('.nav-item.active .material-symbols-outlined');
+            if(activeNav) {
+                activeNav.style.fontVariationSettings = "'FILL' 1";
+            }
+        });
+    </script>
+</body></html>
