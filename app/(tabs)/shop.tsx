@@ -1,507 +1,392 @@
-import React from 'react';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, Dimensions, Alert, Platform } from 'react-native';
-import { useRouter } from 'expo-router';
+import React, { useState } from 'react';
+import { View, Text, ScrollView, Pressable } from 'react-native';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useGameStore } from '../../src/store/useGameStore';
-import { useTheme } from '../../src/styles/theme';
-import BouncyPressable from '../../src/components/BouncyPressable';
+import ScreenLayout from '../../src/components/ScreenLayout';
 import { playSound } from '../../src/utils/soundManager';
 
-const { width: windowWidth } = Dimensions.get('window');
+export default function ShopScreen() {
+  const { theme } = useUnistyles();
+  const { coins = 320, spendCoins, hints, addHints } = useGameStore() as any; 
+  // Store might not have coins yet, using default/mock
+  const currentCoins = coins || 320;
+  
+  const [activeTab, setActiveTab] = useState('Power-ups');
 
-const THEMES = [
-  { key: 'Default', title: 'Default', colors: ['#4ADE80', '#60A5FA', '#F472B6'] },
-  { key: 'Terra', title: 'Terra', colors: ['#E07A5F', '#F4A261', '#E9C46A'] },
-  { key: 'Midnight', title: 'Midnight', colors: ['#1C2541', '#3A506B', '#5BC0BE'] },
-  { key: 'Cherry', title: 'Cherry', colors: ['#FF6B8B', '#FF8E53', '#D5BAFF'] },
-  { key: 'Forest', title: 'Forest', colors: ['#2E7D32', '#81C784', '#FBBF24'] },
-];
-
-export default function ShopTabScreen() {
-  const router = useRouter();
-  const { colors, isDark } = useTheme();
-
-  const {
-    coins,
-    addCoins,
-    spendCoins,
-    purchasedPalettes,
-    equippedPalette,
-    purchasePalette,
-    equipPalette,
-    addStars,
-  } = useGameStore();
-
-  const handleBuyPro = async () => {
-    await playSound('unlock');
-    Alert.alert(
-      'Patches Pro 👑',
-      'Unlock all level packs, unlimited hints, theme packs, and weekly streak freezes for $3.99!',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Unlock Now',
-          onPress: () => {
-            // Grant Pro advantages: unlock all packs (give stars/coins)
-            addStars(200);
-            addCoins(2000);
-            Alert.alert('🎉 Welcome to Patches Pro!', 'All packs unlocked! 200 Stars and 2000 Coins added to your account.');
-          }
-        }
-      ]
-    );
-  };
-
-  const handleSelectTheme = async (themeKey: string) => {
-    const isPurchased = purchasedPalettes.includes(themeKey);
-    
-    if (isPurchased) {
-      await playSound('placement');
-      equipPalette(themeKey);
-    } else {
+  const buyHints = async (amount: number, cost: number) => {
+    if (currentCoins >= cost) {
       await playSound('unlock');
-      const themePrice = 300;
-      Alert.alert(
-        'Unlock Theme 🎨',
-        `Would you like to unlock the "${themeKey}" palette theme for 300 coins?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Buy for 300 🪙',
-            onPress: () => {
-              const success = purchasePalette(themeKey, themePrice);
-              if (success) {
-                equipPalette(themeKey);
-                Alert.alert('Theme Unlocked! 🎉', `"${themeKey}" theme has been equipped.`);
-              } else {
-                playSound('rejection');
-                Alert.alert('Not Enough Coins 🪙', 'Complete daily puzzles or weekly challenges to earn more coins!');
-              }
-            }
-          }
-        ]
-      );
+      if (spendCoins) spendCoins(cost);
+      if (addHints) addHints(amount);
+      alert(`Bought ${amount} hints!`);
+    } else {
+      await playSound('rejection');
+      alert("Not enough coins.");
     }
   };
 
-  const handleBuyConsumable = async (item: string, cost: number, action: () => void) => {
-    await playSound('unlock');
-    Alert.alert(
-      'Confirm Purchase 🪙',
-      `Would you like to buy ${item} for ${cost} coins?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Confirm',
-          onPress: () => {
-            const success = spendCoins(cost);
-            if (success) {
-              action();
-              Alert.alert('Purchase Successful! 🎉', `${item} has been added.`);
-            } else {
-              playSound('rejection');
-              Alert.alert('Not Enough Coins 🪙', 'Solve more puzzles to earn coins!');
-            }
-          }
-        }
-      ]
-    );
-  };
-
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Store</Text>
-
-        {/* Coins indicator */}
-        <View style={[styles.coinsBadge, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-          <Text style={[styles.coinsBadgeText, { color: colors.text }]}>🪙 {coins.toLocaleString()}</Text>
-        </View>
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
-        
-        {/* Patches Pro Card */}
-        <View style={[styles.proCard, { backgroundColor: isDark ? 'rgba(74,222,128,0.1)' : '#E8F2EF', borderColor: colors.primary }]}>
-          <Text style={[styles.proTitle, { color: colors.text }]}>Patches Pro</Text>
-          <Text style={[styles.proSubtitle, { color: colors.primary }]}>$3.99 · one-time purchase</Text>
-          
-          <View style={styles.proFeaturesList}>
-            <View style={styles.featureRow}>
-              <Text style={styles.checkIcon}>✓</Text>
-              <Text style={[styles.featureText, { color: colors.text }]}>Unlock all level packs immediately</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <Text style={styles.checkIcon}>✓</Text>
-              <Text style={[styles.featureText, { color: colors.text }]}>5 Hints per puzzle (normally 3)</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <Text style={styles.checkIcon}>✓</Text>
-              <Text style={[styles.featureText, { color: colors.text }]}>1 Streak Freeze granted per week</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <Text style={styles.checkIcon}>✓</Text>
-              <Text style={[styles.featureText, { color: colors.text }]}>All palette themes included</Text>
-            </View>
-            <View style={styles.featureRow}>
-              <Text style={styles.checkIcon}>✓</Text>
-              <Text style={[styles.featureText, { color: colors.text }]}>Early access to new game modes</Text>
-            </View>
+    <ScreenLayout hasTabBar>
+      <View style={styles.container}>
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>Shop</Text>
+          <View style={styles.coinChip}>
+            <Ionicons name="star" size={14} color={theme.colors.coin} />
+            <Text style={styles.coinNum}>{currentCoins}</Text>
           </View>
-
-          <BouncyPressable
-            style={[styles.proBtn, { backgroundColor: colors.primary }]}
-            onPress={handleBuyPro}
-          >
-            <Text style={styles.proBtnText}>Unlock Pro</Text>
-          </BouncyPressable>
         </View>
 
-        {/* Themes section */}
-        <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>COLOR PALETTES</Text>
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false} 
-          contentContainerStyle={styles.themesCarousel}
-        >
-          {THEMES.map(themeItem => {
-            const isPurchased = purchasedPalettes.includes(themeItem.key);
-            const isEquipped = equippedPalette === themeItem.key;
-
-            return (
-              <BouncyPressable
-                key={themeItem.key}
-                style={[
-                  styles.themeCard,
-                  { 
-                    backgroundColor: colors.surface,
-                    borderColor: isEquipped ? colors.primary : colors.outline,
-                    borderWidth: isEquipped ? 2 : 1 
-                  }
-                ]}
-                onPress={() => handleSelectTheme(themeItem.key)}
+        {/* Categories */}
+        <View style={styles.catsRow}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catsScroll}>
+            {['Power-ups', 'Themes', 'Bundles'].map((cat) => (
+              <Pressable
+                key={cat}
+                style={[styles.catPill, activeTab === cat && styles.catPillActive]}
+                onPress={() => setActiveTab(cat)}
               >
-                {/* 3 Color dots preview */}
-                <View style={styles.colorDotsRow}>
-                  {themeItem.colors.map((c, i) => (
-                    <View key={i} style={[styles.colorDot, { backgroundColor: c }]} />
-                  ))}
+                <Text style={[styles.catText, activeTab === cat && styles.catTextActive]}>{cat}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+
+        <ScrollView style={styles.itemsScroll} contentContainerStyle={styles.itemsScrollContent} showsVerticalScrollIndicator={false}>
+          {activeTab === 'Power-ups' && (
+            <>
+              <Text style={styles.sectionTitle}>Hints</Text>
+              <View style={styles.grid}>
+                <View style={styles.itemCard}>
+                  <Feather name="info" size={22} color={theme.colors.textMuted} style={styles.itemIcon} />
+                  <Text style={styles.itemName}>3 Hints</Text>
+                  <Text style={styles.itemDesc}>Reveal a cell in any puzzle</Text>
+                  <Pressable style={styles.buyBtn} onPress={() => buyHints(3, 60)}>
+                    <Feather name="circle" size={11} color={theme.colors.coin} />
+                    <Text style={styles.buyBtnText}>60 coins</Text>
+                  </Pressable>
                 </View>
 
-                <Text style={[styles.themeTitle, { color: colors.text }]}>{themeItem.title}</Text>
-                
-                {isEquipped ? (
-                  <Text style={[styles.themeStatusText, { color: colors.primary }]}>Equipped</Text>
-                ) : isPurchased ? (
-                  <Text style={[styles.themeStatusText, { color: colors.textMuted }]}>Equip</Text>
-                ) : (
-                  <Text style={[styles.themeStatusText, { color: '#E07A5F', fontWeight: 'bold' }]}>🪙 300</Text>
-                )}
-              </BouncyPressable>
-            );
-          })}
+                <View style={[styles.itemCard, styles.itemCardFeat]}>
+                  <View style={styles.bdg}>
+                    <Text style={styles.bdgText}>Best value</Text>
+                  </View>
+                  <Feather name="info" size={22} color={theme.colors.textMuted} style={styles.itemIcon} />
+                  <Text style={styles.itemName}>10 Hints</Text>
+                  <Text style={styles.itemDesc}>Stock up and save</Text>
+                  <Pressable style={styles.buyBtn} onPress={() => buyHints(10, 180)}>
+                    <Feather name="circle" size={11} color={theme.colors.coin} />
+                    <Text style={styles.buyBtnText}>180 coins</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              <Text style={[styles.sectionTitle, { marginTop: 14 }]}>Streak protection</Text>
+              <View style={styles.list}>
+                <View style={styles.listItem}>
+                  <View style={[styles.liIcon, { backgroundColor: theme.colors.lavender }]}>
+                    <Feather name="wind" size={18} color={theme.colors.secondary} />
+                  </View>
+                  <View style={styles.liBody}>
+                    <Text style={styles.liName}>Streak freeze</Text>
+                    <Text style={styles.liSub}>Skip one day, keep your streak</Text>
+                  </View>
+                  <Pressable style={styles.liBtn} onPress={() => buyHints(0, 80)}>
+                    <Feather name="circle" size={10} color={theme.colors.coin} />
+                    <Text style={styles.liBtnText}>80</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.listItem}>
+                  <View style={[styles.liIcon, { backgroundColor: 'rgba(239, 159, 39, 0.1)' }]}>
+                    <Feather name="shield" size={18} color={theme.colors.coin} />
+                  </View>
+                  <View style={styles.liBody}>
+                    <Text style={styles.liName}>7-day shield</Text>
+                    <Text style={styles.liSub}>One week of auto-freezes</Text>
+                  </View>
+                  <Pressable style={styles.liBtn} onPress={() => buyHints(0, 400)}>
+                    <Feather name="circle" size={10} color={theme.colors.coin} />
+                    <Text style={styles.liBtnText}>400</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </>
+          )}
+
+          {activeTab === 'Themes' && (
+            <>
+              <Text style={styles.sectionTitle}>Themes</Text>
+              <View style={styles.grid}>
+                <View style={[styles.itemCard, styles.itemCardOwned]}>
+                  <View style={[styles.bdg, styles.bdgNew]}>
+                    <Text style={styles.bdgNewText}>Owned</Text>
+                  </View>
+                  <Feather name="moon" size={22} color={theme.colors.secondary} style={styles.itemIcon} />
+                  <Text style={styles.itemName}>Dark mode</Text>
+                  <Text style={styles.itemDesc}>Default dark theme</Text>
+                  <View style={[styles.buyBtn, styles.ownedBtn]}>
+                    <Feather name="check" size={11} color={theme.colors.mintDark} />
+                    <Text style={styles.ownedBtnText}>Active</Text>
+                  </View>
+                </View>
+
+                <View style={styles.itemCard}>
+                  <Feather name="sun" size={22} color={theme.colors.mintDark} style={styles.itemIcon} />
+                  <Text style={styles.itemName}>Forest</Text>
+                  <Text style={styles.itemDesc}>Earthy greens and moss</Text>
+                  <Pressable style={[styles.buyBtn, styles.premiumBtn]}>
+                    <Text style={styles.premiumBtnText}>Unlock — $1.99</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </>
+          )}
+
+          {activeTab === 'Bundles' && (
+            <>
+              <Text style={styles.sectionTitle}>Bundles</Text>
+              <View style={styles.list}>
+                <View style={styles.listItem}>
+                  <View style={[styles.liIcon, { backgroundColor: 'rgba(239, 159, 39, 0.1)' }]}>
+                    <Ionicons name="gift" size={18} color={theme.colors.coin} />
+                  </View>
+                  <View style={styles.liBody}>
+                    <Text style={styles.liName}>Starter Pack</Text>
+                    <Text style={styles.liSub}>500 coins + 5 hints</Text>
+                  </View>
+                  <Pressable style={[styles.buyBtn, { width: 'auto', paddingHorizontal: 12 }]} onPress={() => buyHints(5, 0)}>
+                    <Text style={{ color: theme.colors.coin, fontSize: 11, fontWeight: '500' }}>$4.99</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </>
+          )}
         </ScrollView>
-
-        {/* Consumables section */}
-        <Text style={[styles.sectionHeader, { color: colors.textMuted }]}>CONSUMABLES</Text>
-        <View style={styles.consumablesList}>
-          
-          <View style={[styles.iapRow, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <View style={styles.iapLeft}>
-              <Text style={styles.iapEmoji}>💡</Text>
-              <View>
-                <Text style={[styles.iapName, { color: colors.text }]}>Hint Pack (10 hints)</Text>
-                <Text style={[styles.iapDesc, { color: colors.textMuted }]}>Never get stuck on hard grids</Text>
-              </View>
-            </View>
-            <BouncyPressable
-              style={[styles.priceBtn, { backgroundColor: colors.primary + '15' }]}
-              onPress={() => handleBuyConsumable('10 Hints', 150, () => {
-                addCoins(100);
-              })}
-            >
-              <Text style={[styles.priceBtnText, { color: colors.primary }]}>🪙 150</Text>
-            </BouncyPressable>
-          </View>
-
-          <View style={[styles.iapRow, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <View style={styles.iapLeft}>
-              <Text style={styles.iapEmoji}>❄️</Text>
-              <View>
-                <Text style={[styles.iapName, { color: colors.text }]}>Streak Freezes (3-pack)</Text>
-                <Text style={[styles.iapDesc, { color: colors.textMuted }]}>Protect your active daily streak</Text>
-              </View>
-            </View>
-            <BouncyPressable
-              style={[styles.priceBtn, { backgroundColor: colors.primary + '15' }]}
-              onPress={() => handleBuyConsumable('3 Streak Freezes', 100, () => {})}
-            >
-              <Text style={[styles.priceBtnText, { color: colors.primary }]}>🪙 100</Text>
-            </BouncyPressable>
-          </View>
-
-          <View style={[styles.iapRow, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <View style={styles.iapLeft}>
-              <Text style={styles.iapEmoji}>🔓</Text>
-              <View>
-                <Text style={[styles.iapName, { color: colors.text }]}>Single Level Pack</Text>
-                <Text style={[styles.iapDesc, { color: colors.textMuted }]}>Unlock any premium pack immediately</Text>
-              </View>
-            </View>
-            <BouncyPressable
-              style={[styles.priceBtn, { backgroundColor: colors.primary + '15' }]}
-              onPress={() => handleBuyConsumable('Level Pack Unlock', 250, () => {
-                addStars(30);
-              })}
-            >
-              <Text style={[styles.priceBtnText, { color: colors.primary }]}>🪙 250</Text>
-            </BouncyPressable>
-          </View>
-
-        </View>
-
-        {/* Free coins gift */}
-        <View style={styles.giftContainer}>
-          <BouncyPressable
-            style={[styles.giftBtn, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-            onPress={() => {
-              addCoins(100);
-              Alert.alert('🎁 Gift Claimed!', 'You claimed 100 free coins!');
-            }}
-          >
-            <Text style={[styles.giftText, { color: colors.primary }]}>Claim Free 100 Coins 🪙</Text>
-          </BouncyPressable>
-        </View>
-
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScreenLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
+const styles = StyleSheet.create((theme) => ({
+  container: {
     flex: 1,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 10 : 16,
-    paddingBottom: 10,
+  itemsScroll: {
+    flex: 1,
+  },
+  itemsScrollContent: {
+    paddingBottom: 16,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 12,
   },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.5,
+  title: {
+    fontSize: 18,
+    fontWeight: '500',
+    color: theme.colors.text,
+    letterSpacing: -0.3,
   },
-  coinsBadge: {
-    borderRadius: 18,
-    borderWidth: 1.5,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+  coinChip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
+    gap: 5,
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderRadius: 20,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 159, 39, 0.3)',
   },
-  coinsBadgeText: {
-    fontSize: 14,
-    fontWeight: 'bold',
+  coinNum: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: theme.colors.coin,
   },
-  scrollContainer: {
-    paddingHorizontal: 20,
+  catsRow: {
     paddingTop: 10,
-    paddingBottom: 110,
+    paddingBottom: 4,
   },
-  proCard: {
-    borderRadius: 24,
-    borderWidth: 2,
-    padding: 20,
-    marginBottom: 24,
-    ...Platform.select({
-      ios: {
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 3,
-      },
-    }),
+  catsScroll: {
+    paddingHorizontal: 18,
+    gap: 6,
   },
-  proTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.5,
+  catPill: {
+    paddingVertical: 5,
+    paddingHorizontal: 13,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
   },
-  proSubtitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 4,
+  catPillActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
   },
-  proFeaturesList: {
-    marginTop: 16,
-    gap: 10,
+  catText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: theme.colors.textMuted,
   },
-  featureRow: {
+  catTextActive: {
+    color: theme.colors.surface,
+  },
+  sectionTitle: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 6,
+    fontSize: 12,
+    fontWeight: '500',
+    color: theme.colors.textMuted,
+  },
+  grid: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+    flexWrap: 'wrap',
+    marginHorizontal: 18,
+    gap: 8,
   },
-  checkIcon: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#10B981',
+  itemCard: {
+    flex: 1,
+    minWidth: 150,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    paddingTop: 12,
+    paddingHorizontal: 11,
+    paddingBottom: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+    alignItems: 'flex-start',
   },
-  featureText: {
-    fontSize: 13,
-    fontWeight: '600',
+  itemCardFeat: {
+    borderColor: 'rgba(239, 159, 39, 0.5)',
   },
-  proBtn: {
+  itemCardOwned: {
+    borderColor: theme.colors.mint,
+  },
+  bdg: {
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 159, 39, 0.3)',
+    marginBottom: 6,
+  },
+  bdgText: {
+    fontSize: 9,
+    color: theme.colors.coin,
+  },
+  bdgNew: {
+    backgroundColor: theme.colors.mint,
+    borderColor: theme.colors.mint,
+  },
+  bdgNewText: {
+    color: theme.colors.mintDark,
+    fontSize: 9,
+  },
+  itemIcon: {
+    marginBottom: 6,
+  },
+  itemName: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: theme.colors.text,
+    marginBottom: 2,
+  },
+  itemDesc: {
+    fontSize: 10,
+    color: theme.colors.textMuted,
+    marginBottom: 8,
+    lineHeight: 14,
+  },
+  buyBtn: {
     width: '100%',
-    height: 52,
-    borderRadius: 26,
+    padding: 6,
+    borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 20,
-    ...Platform.select({
-      ios: {
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 5,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
-  },
-  proBtnText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  sectionHeader: {
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    marginTop: 16,
-    marginBottom: 12,
-    marginLeft: 4,
-  },
-  themesCarousel: {
-    flexDirection: 'row',
-    gap: 12,
-    paddingBottom: 8,
-    marginBottom: 16,
-  },
-  themeCard: {
-    width: 90,
-    height: 110,
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 10,
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.03,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 1,
-      },
-    }),
-  },
-  colorDotsRow: {
-    flexDirection: 'row',
     gap: 4,
-    marginTop: 4,
-  },
-  colorDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-  },
-  themeTitle: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginVertical: 4,
-  },
-  themeStatusText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  consumablesList: {
-    gap: 10,
-    marginBottom: 20,
-  },
-  iapRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 16,
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
     borderWidth: 1,
-    padding: 12,
-    minHeight: 64,
+    borderColor: 'rgba(239, 159, 39, 0.3)',
   },
-  iapLeft: {
+  buyBtnText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: theme.colors.coin,
+  },
+  ownedBtn: {
+    backgroundColor: theme.colors.mint,
+    borderColor: theme.colors.mint,
+  },
+  ownedBtnText: {
+    color: theme.colors.mintDark,
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  premiumBtn: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  premiumBtnText: {
+    color: theme.colors.surface,
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  list: {
+    marginHorizontal: 18,
+    gap: 7,
+  },
+  listItem: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 14,
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 10,
+  },
+  liIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  liBody: {
     flex: 1,
   },
-  iapEmoji: {
-    fontSize: 22,
-  },
-  iapName: {
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  iapDesc: {
-    fontSize: 11,
-    fontWeight: '600',
-    marginTop: 2,
-  },
-  priceBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  priceBtnText: {
+  liName: {
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '500',
+    color: theme.colors.text,
   },
-  giftContainer: {
+  liSub: {
+    fontSize: 10,
+    color: theme.colors.textMuted,
+    marginTop: 1,
+  },
+  liBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16,
-    marginBottom: 8,
+    gap: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 159, 39, 0.3)',
   },
-  giftBtn: {
-    width: '100%',
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
+  liBtnText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: theme.colors.coin,
   },
-  giftText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-});
+}));

@@ -89,7 +89,7 @@ export default function TutorialScreen({ onComplete }: TutorialScreenProps) {
   const runFinalWinAnimation = () => {
     setIsWinAnimating(true);
     setLocalWaveVal(0);
-    playSound('solve');
+    playSound('chime-win');
 
     const listenerId = localWaveAnim.addListener(({ value }) => {
       setLocalWaveVal(value);

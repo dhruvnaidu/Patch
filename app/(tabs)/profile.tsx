@@ -1,335 +1,495 @@
 import React from 'react';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, Dimensions, Platform } from 'react-native';
+import { View, Text, Pressable, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useGameStore } from '../../src/store/useGameStore';
-import { useTheme } from '../../src/styles/theme';
-import BouncyPressable from '../../src/components/BouncyPressable';
-
-const { width } = Dimensions.get('window');
+import ScreenLayout from '../../src/components/ScreenLayout';
 
 export default function ProfileTabScreen() {
-  const { colors, isDark } = useTheme();
-
+  const router = useRouter();
+  const { theme } = useUnistyles();
   const {
     totalStars,
     currentStreak,
-    coins
+    coins,
+    displayName,
+    username
   } = useGameStore();
 
-  // Sparkline rank heights (higher bar means better rank/smaller rank number)
-  const sparklineData = [10, 14, 12, 18, 20, 22, 25, 28];
-  const sparklineWeeks = ['W16', 'W17', 'W18', 'W19', 'W20', 'W21', 'W22', 'W23'];
-
-  // Badges state
-  const badgesList = [
-    { title: '3d Streak', icon: '🔥', earned: true, desc: '3 day streak' },
-    { title: '7d Streak', icon: '🔥', earned: true, desc: '7 day streak' },
-    { title: '30d Streak', icon: '🏅', earned: true, desc: '30 day streak' },
-    { title: '100d Streak', icon: '👑', earned: false, desc: '100 day streak' },
-    { title: '365d Streak', icon: '🏆', earned: false, desc: '365 day streak' },
-  ];
-
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+    <ScreenLayout hasTabBar>
+      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
         
-        {/* User Card */}
-        <View style={styles.profileHeader}>
-          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={styles.avatarText}>DK</Text>
+        {/* Header */}
+        <View style={styles.pfHdr}>
+          <Text style={styles.pfTitle}>Profile</Text>
+          <Pressable style={styles.pfSetBtn} onPress={() => router.push('/settings')}>
+            <Feather name="settings" size={15} color={theme.colors.textMuted} />
+          </Pressable>
+        </View>
+
+        {/* Hero */}
+        <View style={styles.pfHero}>
+          <View style={styles.pfAvWrap}>
+            <View style={styles.pfAv}>
+              <Text style={styles.pfAvText}>{displayName.substring(0, 2).toUpperCase()}</Text>
+            </View>
+            <View style={styles.pfAvEdit}>
+              <Feather name="edit-2" size={8} color={theme.colors.surface} />
+            </View>
           </View>
-          <View style={styles.userInfo}>
-            <Text style={[styles.usernameText, { color: colors.text }]}>dhruv_k</Text>
-            <Text style={[styles.joinDateText, { color: colors.textMuted }]}>Member since Jan 2026</Text>
+          <Text style={styles.pfName}>{displayName}</Text>
+          <Text style={styles.pfHandle}>{username}</Text>
+          <Text style={styles.pfJoin}>Playing since January 2025</Text>
+        </View>
+
+        {/* Coins */}
+        <View style={styles.pfCoinRow}>
+          <View style={styles.coinChip}>
+            <Ionicons name="cash" size={12} color={theme.colors.coin} style={{ marginRight: 2 }} />
+            <Text style={styles.coinN}>{coins} coins</Text>
           </View>
-          <View style={[styles.proBadge, { backgroundColor: isDark ? 'rgba(74,222,128,0.1)' : '#E8F2EF' }]}>
-            <Text style={[styles.proBadgeText, { color: colors.primary }]}>Pro</Text>
+          <Pressable style={styles.coinAdd}>
+            <Feather name="plus" size={12} color={theme.colors.coin} />
+          </Pressable>
+        </View>
+
+        {/* Stats Grid */}
+        <View style={styles.pfStats}>
+          <View style={styles.psc}>
+            <Text style={styles.psv}>142</Text>
+            <Text style={styles.psl}>puzzles</Text>
+          </View>
+          <View style={styles.psc}>
+            <Text style={[styles.psv, { color: theme.colors.tertiary }]}>{currentStreak}</Text>
+            <Text style={styles.psl}>streak</Text>
+          </View>
+          <View style={styles.psc}>
+            <Text style={[styles.psv, { color: theme.colors.coin }]}>{totalStars}</Text>
+            <Text style={styles.psl}>stars</Text>
+          </View>
+          <View style={styles.psc}>
+            <Text style={[styles.psv, { color: theme.colors.mintDark }]}>67</Text>
+            <Text style={styles.psl}>clean</Text>
           </View>
         </View>
 
-        {/* Streak Panel Card */}
-        <View style={[styles.streakCard, { backgroundColor: '#FDF0E8' }]}>
-          <View>
-            <Text style={styles.streakCardLabel}>Current streak</Text>
-            <Text style={styles.streakCardValue}>🔥 {currentStreak}</Text>
-            <Text style={styles.streakCardSub}>Longest: 63 days</Text>
+        {/* 7-day Solve Graph */}
+        <View style={styles.sgWrap}>
+          <View style={styles.sgLabelRow}>
+            <Text style={styles.sgLabel}>Solve times this week</Text>
+            <Text style={styles.sgLabelSub}>mins</Text>
           </View>
-          <View style={styles.freezeColumn}>
-            <Text style={styles.streakCardLabel}>Freeze available</Text>
-            <Text style={styles.freezeValueText}>❄️ 1</Text>
+          <View style={styles.sgBars}>
+            <View style={[styles.sgb, { height: '55%' }]} />
+            <View style={[styles.sgb, { height: '70%' }]} />
+            <View style={[styles.sgb, { height: '20%', backgroundColor: theme.colors.outline, borderColor: theme.colors.border }]} />
+            <View style={[styles.sgb, { height: '80%' }]} />
+            <View style={[styles.sgb, { height: '50%' }]} />
+            <View style={[styles.sgb, { height: '65%' }]} />
+            <View style={[styles.sgb, { height: '40%', backgroundColor: theme.colors.secondary, borderColor: theme.colors.secondary }]} />
+          </View>
+          <View style={styles.sgDays}>
+            <Text style={styles.sgd}>Mo</Text>
+            <Text style={styles.sgd}>Tu</Text>
+            <Text style={[styles.sgd, { color: theme.colors.tertiary }]}>We</Text>
+            <Text style={styles.sgd}>Th</Text>
+            <Text style={styles.sgd}>Fr</Text>
+            <Text style={styles.sgd}>Sa</Text>
+            <Text style={[styles.sgd, { color: theme.colors.secondary }]}>Su</Text>
           </View>
         </View>
 
-        {/* Sparkline Weekly Rank History */}
-        <View style={[styles.sparklineCard, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-          <Text style={[styles.sparklineTitle, { color: colors.textMuted }]}>
-            Weekly rank history (last 8 weeks)
-          </Text>
-          
-          <View style={styles.sparklineChart}>
-            {sparklineData.map((val, idx) => {
-              const isBest = idx === sparklineData.length - 1;
-              return (
-                <View key={idx} style={styles.sparkBarCol}>
-                  <View 
-                    style={[
-                      styles.sparkBar, 
-                      { 
-                        height: val * 1.5, // scale factor
-                        backgroundColor: isBest ? colors.primary : colors.primary + '55'
-                      }
-                    ]} 
-                  />
-                  <Text style={[styles.sparkWeekText, isBest && { color: colors.primary, fontWeight: 'bold' }]}>
-                    {sparklineWeeks[idx]}
-                  </Text>
-                </View>
-              );
-            })}
+        {/* Badges */}
+        <View style={styles.badgesWrap}>
+          <View style={styles.badgesLabelRow}>
+            <Text style={styles.badgesLabel}>Badges</Text>
+            <Text style={styles.badgesAll}>see all</Text>
           </View>
-          <Text style={[styles.sparkBestText, { color: colors.primary }]}>
-            Best rank: #142 this week
-          </Text>
+          <View style={styles.badgesGrid}>
+            <View style={[styles.bdg, styles.bdgE]}>
+              <Ionicons name="flame" size={13} color={theme.colors.primary} />
+              <Text style={[styles.bdgLbl, { color: theme.colors.primary }]}>14 streak</Text>
+            </View>
+            <View style={[styles.bdg, styles.bdgGold]}>
+              <Ionicons name="star" size={13} color={theme.colors.coin} />
+              <Text style={[styles.bdgLbl, { color: theme.colors.coin }]}>45 stars</Text>
+            </View>
+            <View style={[styles.bdg, styles.bdgTeal]}>
+              <Ionicons name="bulb" size={13} color={theme.colors.mintDark} />
+              <Text style={[styles.bdgLbl, { color: theme.colors.mintDark }]}>no hints</Text>
+            </View>
+            <View style={[styles.bdg, styles.bdgE]}>
+              <Ionicons name="extension-puzzle" size={13} color={theme.colors.primary} />
+              <Text style={[styles.bdgLbl, { color: theme.colors.primary }]}>100 plays</Text>
+            </View>
+            <View style={styles.bdg}>
+              <Ionicons name="trophy-outline" size={13} color={theme.colors.textMuted} />
+              <Text style={styles.bdgLbl}>locked</Text>
+            </View>
+            <View style={styles.bdg}>
+              <Ionicons name="ribbon-outline" size={13} color={theme.colors.textMuted} />
+              <Text style={styles.bdgLbl}>locked</Text>
+            </View>
+            <View style={styles.bdg}>
+              <Ionicons name="shield-outline" size={13} color={theme.colors.textMuted} />
+              <Text style={styles.bdgLbl}>locked</Text>
+            </View>
+            <View style={styles.bdg}>
+              <Ionicons name="rocket-outline" size={13} color={theme.colors.textMuted} />
+              <Text style={styles.bdgLbl}>locked</Text>
+            </View>
+            <View style={styles.bdg}>
+              <Ionicons name="medal-outline" size={13} color={theme.colors.textMuted} />
+              <Text style={styles.bdgLbl}>locked</Text>
+            </View>
+            <View style={[styles.bdg, { backgroundColor: theme.colors.background, borderStyle: 'dashed', borderColor: theme.colors.outline }]}>
+              <Feather name="more-horizontal" size={13} color={theme.colors.textMuted} />
+              <Text style={[styles.bdgLbl, { color: theme.colors.textMuted }]}>+6</Text>
+            </View>
+          </View>
         </View>
 
-        {/* 2x3 Statistics Grid */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>STATISTICS</Text>
-        <View style={styles.statsGrid}>
-          
-          <View style={[styles.statCell, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.statValue, { color: colors.text }]}>284</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Solved</Text>
-          </View>
-
-          <View style={[styles.statCell, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.statValue, { color: colors.text }]}>2:41</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Avg time</Text>
-          </View>
-
-          <View style={[styles.statCell, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.statValue, { color: colors.text }]}>{totalStars}</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Stars</Text>
-          </View>
-
-          <View style={[styles.statCell, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.statValue, { color: colors.text }]}>47</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Clean</Text>
-          </View>
-
-          <View style={[styles.statCell, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.statValue, { color: colors.text }]}>#89</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Best rank</Text>
-          </View>
-
-          <View style={[styles.statCell, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.statValue, { color: colors.text }]}>Lvl 61</Text>
-            <Text style={[styles.statLabel, { color: colors.textMuted }]}>Progress</Text>
-          </View>
-
-        </View>
-
-        {/* Badges strip list */}
-        <Text style={[styles.sectionTitle, { color: colors.textMuted }]}>BADGES</Text>
-        <ScrollView 
-          horizontal 
-          showsHorizontalScrollIndicator={false} 
-          contentContainerStyle={styles.badgesStrip}
-        >
-          {badgesList.map((badge, idx) => {
-            return (
-              <View 
-                key={idx} 
-                style={[
-                  styles.badgeBox,
-                  { 
-                    backgroundColor: badge.earned 
-                      ? (isDark ? 'rgba(74,222,128,0.1)' : '#E8F2EF')
-                      : colors.surface,
-                    borderColor: colors.outline,
-                    borderStyle: badge.earned ? 'solid' : 'dashed',
-                    opacity: badge.earned ? 1 : 0.45 
-                  }
-                ]}
-              >
-                <Text style={styles.badgeEmoji}>{badge.icon}</Text>
+        {/* Recent Activity */}
+        <View style={styles.actWrap}>
+          <Text style={styles.actLabel}>Recent activity</Text>
+          <View style={styles.actList}>
+            <View style={[styles.actRow, { borderTopLeftRadius: 12, borderTopRightRadius: 12 }]}>
+              <View style={[styles.actIc, { backgroundColor: theme.colors.lavender }]}>
+                <Feather name="sun" size={12} color={theme.colors.secondary} />
               </View>
-            );
-          })}
-        </ScrollView>
+              <View style={styles.actBody}>
+                <Text style={styles.actName}>Daily · Sunday</Text>
+                <Text style={styles.actSub}>Medium 5×5</Text>
+              </View>
+              <View style={styles.actRight}>
+                <Text style={styles.actStars}>★★★</Text>
+                <Text style={styles.actTime}>2:14</Text>
+              </View>
+            </View>
+
+            <View style={styles.actRow}>
+              <View style={[styles.actIc, { backgroundColor: theme.colors.mint }]}>
+                <Feather name="grid" size={12} color={theme.colors.mintDark} />
+              </View>
+              <View style={styles.actBody}>
+                <Text style={styles.actName}>Level 15 · Beginner</Text>
+                <Text style={styles.actSub}>Easy 4×4</Text>
+              </View>
+              <View style={styles.actRight}>
+                <Text style={styles.actStars}>★★★</Text>
+                <Text style={styles.actTime}>1:47</Text>
+              </View>
+            </View>
+
+            <View style={[styles.actRow, { borderBottomWidth: 0, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 }]}>
+              <View style={[styles.actIc, { backgroundColor: 'rgba(239, 159, 39, 0.1)' }]}>
+                <Feather name="award" size={12} color={theme.colors.coin} />
+              </View>
+              <View style={styles.actBody}>
+                <Text style={styles.actName}>Weekly · Puzzle 3</Text>
+                <Text style={styles.actSub}>Hard 7×7</Text>
+              </View>
+              <View style={styles.actRight}>
+                <Text style={[styles.actStars, { color: theme.colors.textMuted }]}>★★☆</Text>
+                <Text style={styles.actTime}>4:02</Text>
+              </View>
+            </View>
+          </View>
+        </View>
 
       </ScrollView>
-    </SafeAreaView>
+    </ScreenLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    paddingVertical: 12,
+    gap: 16,
   },
-  scrollContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 110, // padding for tabs
-  },
-  profileHeader: {
+  pfHdr: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 4,
   },
-  avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+  pfTitle: {
+    fontSize: 18,
+    fontWeight: '500',
+    color: theme.colors.text,
+  },
+  pfSetBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: theme.colors.lavender,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {
-    color: '#ffffff',
-    fontSize: 20,
-    fontWeight: '900',
+  pfHero: {
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 2,
   },
-  userInfo: {
-    flex: 1,
-    marginLeft: 14,
+  pfAvWrap: {
+    position: 'relative',
+    marginBottom: 4,
   },
-  usernameText: {
-    fontSize: 18,
-    fontWeight: 'bold',
+  pfAv: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: theme.colors.lavender,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  joinDateText: {
-    fontSize: 12,
-    fontWeight: '600',
+  pfAvText: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: theme.colors.primary,
+  },
+  pfAvEdit: {
+    position: 'absolute',
+    bottom: -1,
+    right: -1,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: theme.colors.primary,
+    borderWidth: 1.5,
+    borderColor: theme.colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pfName: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: theme.colors.text,
+    letterSpacing: -0.3,
+  },
+  pfHandle: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+    marginTop: 1,
+  },
+  pfJoin: {
+    fontSize: 9,
+    color: theme.colors.textMuted,
     marginTop: 2,
   },
-  proBadge: {
+  pfCoinRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  coinChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderRadius: 20,
     paddingVertical: 4,
     paddingHorizontal: 12,
-    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 159, 39, 0.3)',
   },
-  proBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
+  coinN: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: theme.colors.coin,
   },
-  streakCard: {
-    borderRadius: 20,
-    padding: 16,
-    flexDirection: 'row',
+  coinAdd: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(239, 159, 39, 0.3)',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 20,
+    justifyContent: 'center',
   },
-  streakCardLabel: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#C9783A',
-    opacity: 0.75,
-    textTransform: 'uppercase',
-    letterSpacing: 1.1,
-  },
-  streakCardValue: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#C9783A',
-    marginVertical: 4,
-  },
-  streakCardSub: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#C9783A',
-    opacity: 0.8,
-  },
-  freezeColumn: {
-    alignItems: 'flex-end',
-  },
-  freezeValueText: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#185FA5',
-    marginVertical: 4,
-  },
-  sparklineCard: {
-    borderWidth: 1.5,
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 20,
-  },
-  sparklineTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-    marginBottom: 12,
-  },
-  sparklineChart: {
+  pfStats: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    height: 60,
-    paddingBottom: 16,
+    gap: 6,
+    marginHorizontal: 18,
+    marginBottom: 4,
   },
-  sparkBarCol: {
-    alignItems: 'center',
+  psc: {
     flex: 1,
+    backgroundColor: theme.colors.surfaceContainer,
+    borderRadius: 12,
+    paddingVertical: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
   },
-  sparkBar: {
-    width: 16,
-    borderRadius: 3,
+  psv: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: theme.colors.text,
   },
-  sparkWeekText: {
+  psl: {
     fontSize: 8,
-    color: '#94A3B8',
-    marginTop: 4,
+    color: theme.colors.textMuted,
+    marginTop: 2,
   },
-  sparkBestText: {
+  sgWrap: {
+    marginHorizontal: 18,
+    marginBottom: 4,
+  },
+  sgLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 3,
+  },
+  sgLabel: {
     fontSize: 11,
-    fontWeight: '800',
-    marginTop: 4,
+    fontWeight: '500',
+    color: theme.colors.textMuted,
   },
-  sectionTitle: {
+  sgLabelSub: {
+    fontSize: 8,
+    color: theme.colors.textMuted,
+  },
+  sgBars: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 3,
+    height: 32,
+  },
+  sgb: {
+    flex: 1,
+    borderRadius: 2,
+    borderWidth: 1,
+    minHeight: 4,
+    backgroundColor: theme.colors.lavender,
+    borderColor: theme.colors.primary,
+  },
+  sgDays: {
+    flexDirection: 'row',
+    gap: 3,
+    marginTop: 2,
+  },
+  sgd: {
+    flex: 1,
+    fontSize: 8,
+    color: theme.colors.textMuted,
+    textAlign: 'center',
+  },
+  badgesWrap: {
+    marginHorizontal: 18,
+    marginBottom: 4,
+  },
+  badgesLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 3,
+  },
+  badgesLabel: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: theme.colors.textMuted,
+  },
+  badgesAll: {
     fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-    marginBottom: 10,
-    marginLeft: 4,
+    color: theme.colors.primary,
   },
-  statsGrid: {
+  badgesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 20,
+    gap: 5,
   },
-  statCell: {
-    width: '31.5%',
-    borderWidth: 1.5,
-    borderRadius: 16,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
+  bdg: {
+    width: '18%', // 5 items per row
+    aspectRatio: 1,
+    borderRadius: 10,
+    backgroundColor: theme.colors.surfaceContainer,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 2,
   },
-  statValue: {
-    fontSize: 16,
-    fontWeight: '900',
+  bdgE: {
+    backgroundColor: theme.colors.lavender,
+    borderColor: theme.colors.primary,
   },
-  statLabel: {
+  bdgGold: {
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderColor: 'rgba(239, 159, 39, 0.3)',
+  },
+  bdgTeal: {
+    backgroundColor: theme.colors.mint,
+    borderColor: theme.colors.mintDark,
+  },
+  bdgLbl: {
+    fontSize: 7,
+    color: theme.colors.textMuted,
+  },
+  actWrap: {
+    marginHorizontal: 18,
+    marginBottom: 2,
+  },
+  actLabel: {
     fontSize: 11,
-    fontWeight: '600',
-    marginTop: 4,
+    fontWeight: '500',
+    color: theme.colors.textMuted,
+    marginBottom: 3,
   },
-  badgesStrip: {
+  actList: {
+    flexDirection: 'column',
+    gap: 1,
+  },
+  actRow: {
     flexDirection: 'row',
-    gap: 10,
-    paddingBottom: 12,
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    backgroundColor: theme.colors.surfaceContainer,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.outline,
   },
-  badgeBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+  actIc: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
   },
-  badgeEmoji: {
-    fontSize: 18,
+  actBody: {
+    flex: 1,
   },
-});
+  actName: {
+    fontSize: 11,
+    color: theme.colors.text,
+  },
+  actSub: {
+    fontSize: 9,
+    color: theme.colors.textMuted,
+    marginTop: 1,
+  },
+  actRight: {
+    alignItems: 'flex-end',
+  },
+  actStars: {
+    fontSize: 10,
+    color: theme.colors.coin,
+  },
+  actTime: {
+    fontSize: 9,
+    color: theme.colors.textMuted,
+    marginTop: 1,
+  },
+}));

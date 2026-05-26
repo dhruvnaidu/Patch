@@ -1,0 +1,368 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.page{display:flex;flex-direction:column;gap:36px;padding:8px 0 24px}
+.lbl{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:10px;padding-left:2px}
+.fr{width:262px;margin:0 auto;background:#0D0D0D;border-radius:36px;overflow:hidden;border:6px solid #1A1A1A}
+.sc{background:#0D0D0D;padding-bottom:20px}
+.sb{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:10px;color:#555}
+
+/* tab bar */
+.tb{display:flex;justify-content:space-around;padding:12px 0 4px;border-top:1px solid #1A1A1A;margin-top:14px}
+.tbi{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tbi i{font-size:18px;color:#2E2E2E}
+.tbi i.on{color:#534AB7}
+.tbi span{font-size:9px;color:#2E2E2E}
+.tbi span.on{color:#534AB7}
+
+/* ── CHALLENGES HUB ── */
+.ch-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0}
+.ch-title{font-size:18px;font-weight:500;color:#F5F3EE;letter-spacing:-.3px}
+.ch-streak{display:flex;align-items:center;gap:4px;background:#1A1A1A;border-radius:20px;padding:5px 11px}
+.ch-sn{font-size:13px;font-weight:500;color:#F5F3EE}
+.ch-st{font-size:10px;color:#555}
+
+/* countdown banner */
+.cnt-banner{margin:12px 18px 0;background:#141414;border-radius:16px;padding:11px 14px;border:1px solid #1E1E1E;display:flex;align-items:center;justify-content:space-between}
+.cnt-left{display:flex;align-items:center;gap:8px}
+.cnt-ic{width:32px;height:32px;border-radius:9px;background:#1C1A3A;display:flex;align-items:center;justify-content:center;font-size:16px;color:#7F77DD}
+.cnt-label{font-size:11px;color:#555}
+.cnt-val{font-size:13px;font-weight:500;color:#F5F3EE;margin-top:1px}
+.cnt-sep{width:1px;height:28px;background:#1E1E1E}
+.cnt-right{text-align:right}
+.cnt-rlabel{font-size:10px;color:#555}
+.cnt-rval{font-size:13px;font-weight:500;color:#EF9F27;margin-top:1px}
+
+/* daily card */
+.day-card{margin:10px 18px 0;background:#141414;border-radius:18px;padding:14px 14px 12px;border:1px solid #1E1E1E}
+.day-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.day-label{font-size:12px;font-weight:500;color:#F5F3EE}
+.day-meta{display:flex;align-items:center;gap:5px}
+.day-diff{font-size:10px;color:#5DCAA5;background:#091912;padding:3px 8px;border-radius:20px}
+.day-done{font-size:10px;color:#7F77DD;background:#1C1A3A;padding:3px 8px;border-radius:20px}
+.mg{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:10px}
+.mc{height:20px;border-radius:4px;background:#1E1E1E}
+.mc.A{background:#534AB7}.mc.B{background:#0F6E56}.mc.C{background:#993C1D}.mc.D{background:#854F0B}.mc.E{background:#993556}
+.day-row{display:flex;align-items:center;justify-content:space-between}
+.day-stat{display:flex;align-items:center;gap:4px;font-size:10px;color:#555}
+.day-stat i{font-size:13px}
+.day-btn{background:#534AB7;border:none;border-radius:10px;padding:7px 16px;font-size:11px;font-weight:500;color:#EEEDFE}
+.day-btn.replay{background:#1C1A3A;color:#AFA9EC}
+
+/* streak calendar */
+.cal-wrap{margin:12px 18px 0}
+.cal-label{font-size:11px;color:#555;margin-bottom:7px}
+.cal{display:flex;gap:5px}
+.cal-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cal-d{font-size:9px;color:#444}
+.cal-dot{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.cal-dot.done{background:#534AB7}
+.cal-dot.done i{color:#EEEDFE;font-size:11px}
+.cal-dot.miss{background:#1E1E1E}
+.cal-dot.miss i{color:#2A2A2A;font-size:11px}
+.cal-dot.today{background:#1C1A3A;border:1.5px solid #534AB7}
+.cal-dot.today i{color:#7F77DD;font-size:11px}
+.cal-dot.future{background:#141414;border:1px solid #1A1A1A}
+
+/* section divider */
+.sdiv{margin:14px 18px 10px;display:flex;align-items:center;gap:8px}
+.sdiv-t{font-size:11px;font-weight:500;color:#555;white-space:nowrap}
+.sdiv-l{flex:1;height:1px;background:#1A1A1A}
+
+/* weekly card */
+.wk-card{margin:0 18px;background:#141414;border-radius:18px;padding:14px 14px 12px;border:1px solid #2A2050}
+.wk-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.wk-left{}
+.wk-name{font-size:13px;font-weight:500;color:#F5F3EE}
+.wk-sub{font-size:10px;color:#534AB7;margin-top:2px}
+.wk-badge{font-size:10px;color:#EF9F27;background:#1A1200;padding:3px 8px;border-radius:20px;border:1px solid #412402}
+.wk-progress{margin-bottom:10px}
+.wk-pgrow{display:flex;justify-content:space-between;font-size:10px;color:#444;margin-bottom:5px}
+.wk-pgbar{height:4px;background:#1A1A1A;border-radius:2px}
+.wk-pgfill{height:4px;border-radius:2px;background:#534AB7}
+.wk-puzzles{display:flex;gap:5px;margin-bottom:10px}
+.wp{flex:1;border-radius:8px;height:32px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500}
+.wp.done{background:#1C1A3A;border:1px solid #534AB7;color:#AFA9EC}
+.wp.cur{background:#534AB7;color:#EEEDFE}
+.wp.locked{background:#141414;border:1px solid #1E1E1E;color:#2A2A2A}
+.wk-btn{width:100%;background:#534AB7;border:none;border-radius:12px;padding:9px;font-size:12px;font-weight:500;color:#EEEDFE;text-align:center}
+.wk-reward{display:flex;align-items:center;gap:6px;margin-bottom:10px;padding:8px 10px;background:#1A1200;border-radius:10px;border:1px solid #412402}
+.wk-reward i{font-size:14px;color:#EF9F27}
+.wk-reward-t{font-size:11px;color:#EF9F27}
+.wk-reward-s{font-size:10px;color:#633806;margin-top:1px}
+
+/* past weeks */
+.past-row{margin:0 18px;display:flex;flex-direction:column;gap:6px}
+.past-item{background:#141414;border-radius:12px;padding:10px 12px;border:1px solid #1E1E1E;display:flex;align-items:center;gap:10px}
+.past-ic{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:15px}
+.past-ic.won{background:#091912}
+.past-ic.won i{color:#5DCAA5}
+.past-ic.partial{background:#1A1200}
+.past-ic.partial i{color:#EF9F27}
+.past-body{flex:1}
+.past-name{font-size:11px;font-weight:500;color:#F5F3EE}
+.past-sub{font-size:10px;color:#444;margin-top:1px}
+.past-score{text-align:right}
+.past-pts{font-size:12px;font-weight:500;color:#F5F3EE}
+.past-rank{font-size:10px;color:#444;margin-top:1px}
+
+/* ── DAILY SOLVE FLOW ── */
+.ds-top{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 0}
+.ds-back{font-size:20px;color:#444}
+.ds-mid{text-align:center}
+.ds-tt{font-size:12px;font-weight:500;color:#F5F3EE}
+.ds-sub{font-size:10px;color:#555}
+.ds-timer{font-size:14px;font-weight:500;color:#F5F3EE;font-variant-numeric:tabular-nums}
+.ds-pb{height:2px;background:#1A1A1A;margin:7px 18px}
+.ds-pf{height:2px;width:55%;background:#534AB7}
+.gg{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:4px 14px 10px}
+.gc{aspect-ratio:1;border-radius:7px;background:#141414;border:1px solid #222;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#555}
+.gc.pa{background:#1C1A3A;border-color:#534AB7;color:#AFA9EC}
+.gc.pb2{background:#091912;border-color:#0F6E56;color:#5DCAA5}
+.gc.pc{background:#1E0D08;border-color:#993C1D;color:#F0997B}
+.gc.pd{background:#1A1000;border-color:#854F0B;color:#EF9F27}
+.gc.dg{border:1.5px dashed #534AB7;background:#12112A}
+.cr{display:flex;gap:5px;padding:0 14px 10px;flex-wrap:wrap}
+.cp{display:flex;align-items:center;gap:3px;background:#141414;border:1px solid #222;border-radius:20px;padding:3px 8px;font-size:10px;color:#555}
+.ar{display:flex;justify-content:space-around;padding:0 14px}
+.ab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#444}
+.ab i{font-size:20px}
+.hcnt{font-size:9px;color:#534AB7;background:#1C1A3A;padding:2px 5px;border-radius:10px;margin-top:1px}
+
+/* ── WEEKLY PUZZLE ── */
+.wk-puzzle-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 18px 4px}
+.wkp-back{font-size:20px;color:#444}
+.wkp-mid{text-align:center}
+.wkp-tt{font-size:12px;font-weight:500;color:#F5F3EE}
+.wkp-sub{font-size:10px;color:#534AB7}
+.wkp-timer{font-size:14px;font-weight:500;color:#F5F3EE;font-variant-numeric:tabular-nums}
+.wkp-dots{display:flex;justify-content:center;gap:5px;margin:0 18px 8px}
+.wd{width:20px;height:5px;border-radius:3px}
+.wd.d{background:#534AB7}
+.wd.c{background:#7F77DD}
+.wd.u{background:#1E1E1E}
+.wkp-info{margin:0 18px 8px;background:#1C1A3A;border-radius:10px;padding:7px 11px;display:flex;align-items:center;justify-content:space-between}
+.wkp-info-t{font-size:10px;color:#AFA9EC}
+.wkp-info-v{font-size:10px;color:#7F77DD;font-weight:500}
+</style>
+
+<h2 class="sr-only">Patches challenges UI — daily and weekly challenge hub, daily puzzle screen, and weekly puzzle screen</h2>
+<div class="page">
+
+<div>
+  <div class="lbl">Challenges hub</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="ch-hdr">
+      <div class="ch-title">Challenges</div>
+      <div class="ch-streak">
+        <i class="ti ti-flame" style="font-size:14px;color:#D85A30" aria-hidden="true"></i>
+        <span class="ch-sn">14</span>
+        <span class="ch-st">streak</span>
+      </div>
+    </div>
+
+    <div class="cnt-banner">
+      <div class="cnt-left">
+        <div class="cnt-ic"><i class="ti ti-sun" aria-hidden="true"></i></div>
+        <div>
+          <div class="cnt-label">Daily resets in</div>
+          <div class="cnt-val">11h 24m</div>
+        </div>
+      </div>
+      <div class="cnt-sep"></div>
+      <div class="cnt-right">
+        <div class="cnt-rlabel">Reward</div>
+        <div class="cnt-rval"><i class="ti ti-coin" style="font-size:12px;margin-right:2px" aria-hidden="true"></i>30 coins</div>
+      </div>
+    </div>
+
+    <div class="day-card">
+      <div class="day-top">
+        <span class="day-label">Daily puzzle</span>
+        <div class="day-meta">
+          <span class="day-diff">Medium</span>
+          <span class="day-done"><i class="ti ti-check" style="font-size:10px" aria-hidden="true"></i> Done</span>
+        </div>
+      </div>
+      <div class="mg">
+        <div class="mc A"></div><div class="mc A"></div><div class="mc B"></div><div class="mc B"></div><div class="mc B"></div>
+        <div class="mc A"></div><div class="mc C"></div><div class="mc C"></div><div class="mc C"></div><div class="mc D"></div>
+        <div class="mc E"></div><div class="mc C"></div><div class="mc C"></div><div class="mc D"></div><div class="mc D"></div>
+        <div class="mc E"></div><div class="mc E"></div><div class="mc A"></div><div class="mc A"></div><div class="mc A"></div>
+        <div class="mc E"></div><div class="mc E"></div><div class="mc A"></div><div class="mc A"></div><div class="mc A"></div>
+      </div>
+      <div class="day-row">
+        <div class="day-stat"><i class="ti ti-clock" aria-hidden="true"></i> 2:14</div>
+        <div class="day-stat"><i class="ti ti-star" style="color:#EF9F27" aria-hidden="true"></i> 3 stars</div>
+        <div class="day-stat"><i class="ti ti-bulb" aria-hidden="true"></i> 0 hints</div>
+        <button class="day-btn replay">Replay</button>
+      </div>
+    </div>
+
+    <div class="cal-wrap">
+      <div class="cal-label">This week</div>
+      <div class="cal">
+        <div class="cal-day"><span class="cal-d">Mo</span><div class="cal-dot done"><i class="ti ti-check" aria-label="Done"></i></div></div>
+        <div class="cal-day"><span class="cal-d">Tu</span><div class="cal-dot done"><i class="ti ti-check" aria-label="Done"></i></div></div>
+        <div class="cal-day"><span class="cal-d">We</span><div class="cal-dot miss"><i class="ti ti-x" aria-label="Missed"></i></div></div>
+        <div class="cal-day"><span class="cal-d">Th</span><div class="cal-dot done"><i class="ti ti-check" aria-label="Done"></i></div></div>
+        <div class="cal-day"><span class="cal-d">Fr</span><div class="cal-dot done"><i class="ti ti-check" aria-label="Done"></i></div></div>
+        <div class="cal-day"><span class="cal-d">Sa</span><div class="cal-dot done"><i class="ti ti-check" aria-label="Done"></i></div></div>
+        <div class="cal-day"><span class="cal-d">Su</span><div class="cal-dot today"><i class="ti ti-check" aria-label="Today, done"></i></div></div>
+      </div>
+    </div>
+
+    <div class="sdiv"><span class="sdiv-t">Weekly challenge</span><div class="sdiv-l"></div></div>
+
+    <div class="wk-card">
+      <div class="wk-top">
+        <div class="wk-left">
+          <div class="wk-name">Week 21 challenge</div>
+          <div class="wk-sub">5 puzzles · 5 days left</div>
+        </div>
+        <div class="wk-badge"><i class="ti ti-coin" style="font-size:10px;margin-right:2px" aria-hidden="true"></i>200 coins</div>
+      </div>
+      <div class="wk-progress">
+        <div class="wk-pgrow"><span>3 / 5 done</span><span style="color:#534AB7">60%</span></div>
+        <div class="wk-pgbar"><div class="wk-pgfill" style="width:60%"></div></div>
+      </div>
+      <div class="wk-puzzles">
+        <div class="wp done"><i class="ti ti-check" style="font-size:12px" aria-label="Done"></i></div>
+        <div class="wp done"><i class="ti ti-check" style="font-size:12px" aria-label="Done"></i></div>
+        <div class="wp done"><i class="ti ti-check" style="font-size:12px" aria-label="Done"></i></div>
+        <div class="wp cur">4</div>
+        <div class="wp locked"><i class="ti ti-lock" style="font-size:11px" aria-label="Locked"></i></div>
+      </div>
+      <div class="wk-reward">
+        <i class="ti ti-gift" aria-hidden="true"></i>
+        <div>
+          <div class="wk-reward-t">Complete all 5 → earn 200 coins</div>
+          <div class="wk-reward-s">Bonus: top-10 finish earns an extra 100</div>
+        </div>
+      </div>
+      <div class="wk-btn">Play puzzle 4</div>
+    </div>
+
+    <div class="sdiv" style="margin-top:14px"><span class="sdiv-t">Past weeks</span><div class="sdiv-l"></div></div>
+    <div class="past-row">
+      <div class="past-item">
+        <div class="past-ic won"><i class="ti ti-trophy" aria-hidden="true"></i></div>
+        <div class="past-body">
+          <div class="past-name">Week 20</div>
+          <div class="past-sub">5 / 5 · #38 global</div>
+        </div>
+        <div class="past-score">
+          <div class="past-pts" style="color:#EF9F27">+300</div>
+          <div class="past-rank">coins</div>
+        </div>
+      </div>
+      <div class="past-item">
+        <div class="past-ic partial"><i class="ti ti-puzzle" aria-hidden="true"></i></div>
+        <div class="past-body">
+          <div class="past-name">Week 19</div>
+          <div class="past-sub">3 / 5 · incomplete</div>
+        </div>
+        <div class="past-score">
+          <div class="past-pts">+0</div>
+          <div class="past-rank">no reward</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tb">
+      <div class="tbi"><i class="ti ti-home" aria-label="Home"></i><span>home</span></div>
+      <div class="tbi"><i class="ti ti-layout-grid" aria-label="Levels"></i><span>levels</span></div>
+      <div class="tbi"><i class="ti ti-calendar-event on" aria-label="Challenges"></i><span class="on">daily</span></div>
+      <div class="tbi"><i class="ti ti-shopping-bag" aria-label="Shop"></i><span>shop</span></div>
+      <div class="tbi"><i class="ti ti-user" aria-label="You"></i><span>you</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">Daily puzzle — in play</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="ds-top">
+      <i class="ti ti-arrow-left ds-back" aria-label="Back"></i>
+      <div class="ds-mid">
+        <div class="ds-tt">Daily · Sunday May 24</div>
+        <div class="ds-sub">Medium · 5×5</div>
+      </div>
+      <div class="ds-timer">1:42</div>
+    </div>
+    <div class="ds-pb"><div class="ds-pf"></div></div>
+    <div class="gg">
+      <div class="gc pa">5</div><div class="gc pa"></div><div class="gc pb2">3</div><div class="gc pb2"></div><div class="gc pb2"></div>
+      <div class="gc pa"></div><div class="gc dg">4</div><div class="gc dg"></div><div class="gc dg"></div><div class="gc pd">2</div>
+      <div class="gc pc">▮</div><div class="gc dg"></div><div class="gc dg"></div><div class="gc pd"></div><div class="gc"></div>
+      <div class="gc pc"></div><div class="gc pc"></div><div class="gc"></div><div class="gc" style="background:#1E0918;border-color:#993556;color:#ED93B1">6</div><div class="gc"></div>
+      <div class="gc pc"></div><div class="gc pc"></div><div class="gc"></div><div class="gc" style="background:#1E0918;border-color:#993556;color:#ED93B1"></div><div class="gc"></div>
+    </div>
+    <div class="cr">
+      <div class="cp"><i class="ti ti-square" aria-hidden="true"></i> square</div>
+      <div class="cp"><i class="ti ti-rectangle-vertical" aria-hidden="true"></i> tall</div>
+      <div class="cp"><i class="ti ti-rectangle" aria-hidden="true"></i> wide</div>
+    </div>
+    <div class="ar">
+      <div class="ab"><i class="ti ti-arrow-back-up" aria-label="Undo"></i><span>undo</span></div>
+      <div class="ab"><i class="ti ti-bulb" aria-label="Hint"></i><span>hint</span><div class="hcnt">2 left</div></div>
+      <div class="ab"><i class="ti ti-refresh" aria-label="Restart"></i><span>restart</span></div>
+    </div>
+    <div style="margin:12px 18px 0;background:#1A1200;border-radius:12px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;border:1px solid #412402">
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#EF9F27">
+        <i class="ti ti-coin" style="font-size:13px" aria-hidden="true"></i>
+        Solve clean → earn 30 coins
+      </div>
+      <div style="font-size:10px;color:#633806">0 hints so far</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">Weekly puzzle — in play</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="wk-puzzle-hdr">
+      <i class="ti ti-arrow-left wkp-back" aria-label="Back"></i>
+      <div class="wkp-mid">
+        <div class="wkp-tt">Week 21 · Puzzle 4</div>
+        <div class="wkp-sub">Hard · 7×7</div>
+      </div>
+      <div class="wkp-timer">3:09</div>
+    </div>
+    <div class="wkp-dots">
+      <div class="wd d" aria-label="Puzzle 1 done"></div>
+      <div class="wd d" aria-label="Puzzle 2 done"></div>
+      <div class="wd d" aria-label="Puzzle 3 done"></div>
+      <div class="wd c" aria-label="Puzzle 4 current"></div>
+      <div class="wd u" aria-label="Puzzle 5 upcoming"></div>
+    </div>
+    <div class="wkp-info">
+      <span class="wkp-info-t">Leaderboard score</span>
+      <span class="wkp-info-v">482 pts so far</span>
+    </div>
+    <div class="gg" style="grid-template-columns:repeat(7,1fr);margin:4px 10px 10px">
+      <div class="gc pa">6</div><div class="gc pa"></div><div class="gc pa"></div><div class="gc pb2">4</div><div class="gc pb2"></div><div class="gc pc">▮</div><div class="gc pc"></div>
+      <div class="gc pa"></div><div class="gc pa"></div><div class="gc dg">5</div><div class="gc dg"></div><div class="gc pb2"></div><div class="gc pc"></div><div class="gc pc"></div>
+      <div class="gc pd">3</div><div class="gc pd"></div><div class="gc dg"></div><div class="gc dg"></div><div class="gc dg"></div><div class="gc"></div><div class="gc"></div>
+      <div class="gc pd"></div><div class="gc"></div><div class="gc dg"></div><div class="gc dg"></div><div class="gc dg"></div><div class="gc" style="background:#1E0918;border-color:#993556;color:#ED93B1">8</div><div class="gc"></div>
+      <div class="gc"></div><div class="gc"></div><div class="gc"></div><div class="gc"></div><div class="gc"></div><div class="gc" style="background:#1E0918;border-color:#993556;color:#ED93B1"></div><div class="gc"></div>
+      <div class="gc" style="background:#1A1000;border-color:#854F0B;color:#EF9F27">4</div><div class="gc" style="background:#1A1000;border-color:#854F0B;color:#EF9F27"></div><div class="gc"></div><div class="gc"></div><div class="gc"></div><div class="gc" style="background:#1E0918;border-color:#993556;color:#ED93B1"></div><div class="gc"></div>
+      <div class="gc" style="background:#1A1000;border-color:#854F0B;color:#EF9F27"></div><div class="gc" style="background:#1A1000;border-color:#854F0B;color:#EF9F27"></div><div class="gc"></div><div class="gc"></div><div class="gc"></div><div class="gc" style="background:#1E0918;border-color:#993556;color:#ED93B1"></div><div class="gc"></div>
+    </div>
+    <div class="cr">
+      <div class="cp"><i class="ti ti-square" aria-hidden="true"></i> square</div>
+      <div class="cp"><i class="ti ti-rectangle-vertical" aria-hidden="true"></i> tall</div>
+      <div class="cp"><i class="ti ti-rectangle" aria-hidden="true"></i> wide</div>
+    </div>
+    <div class="ar">
+      <div class="ab"><i class="ti ti-arrow-back-up" aria-label="Undo"></i><span>undo</span></div>
+      <div class="ab"><i class="ti ti-bulb" aria-label="Hint"></i><span>hint</span><div class="hcnt" style="color:#D85A30;background:#1E0D08">-50 pts</div></div>
+      <div class="ab"><i class="ti ti-refresh" aria-label="Restart"></i><span>restart</span></div>
+    </div>
+  </div></div>
+</div>
+
+</div>

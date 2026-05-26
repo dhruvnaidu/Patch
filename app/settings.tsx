@@ -1,522 +1,572 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, Animated, Dimensions, Alert, Platform } from 'react-native';
+import React from 'react';
+import { View, Text, ScrollView, Pressable, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useGameStore } from '../src/store/useGameStore';
-import { useTheme } from '../src/styles/theme';
-import BouncyPressable from '../src/components/BouncyPressable';
-import { playSound } from '../src/utils/soundManager';
-
-const { width } = Dimensions.get('window');
-
-interface CustomSwitchProps {
-  value: boolean;
-  onValueChange: (val: boolean) => void;
-  activeColor: string;
-}
-
-function CustomSwitch({ value, onValueChange, activeColor }: CustomSwitchProps) {
-  const animatedValue = useRef(new Animated.Value(value ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.timing(animatedValue, {
-      toValue: value ? 1 : 0,
-      duration: 220,
-      useNativeDriver: false,
-    }).start();
-  }, [value]);
-
-  const translateX = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: [2, 22],
-  });
-
-  const backgroundColor = animatedValue.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['#CBD5E1', activeColor],
-  });
-
-  return (
-    <BouncyPressable
-      onPress={() => onValueChange(!value)}
-      activeScale={0.92}
-      style={styles.switchContainer}
-    >
-      <Animated.View style={[styles.switchTrack, { backgroundColor }]}>
-        <Animated.View style={[styles.switchKnob, { transform: [{ translateX }] }]} />
-      </Animated.View>
-    </BouncyPressable>
-  );
-}
+import { useAuthStore } from '../src/store/useAuthStore';
+import ScreenLayout from '../src/components/ScreenLayout';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
-
+  const { theme } = useUnistyles();
   const {
-    currentStreak,
-    addStars,
-    setStreak,
-    resetProgress,
+    displayName,
+    username,
+    email,
+    themePreference,
+    equippedPalette,
     soundEnabled,
     hapticsEnabled,
-    darkModeEnabled,
+    showClueLegend,
+    dailyReminder,
+    streakReminder,
+    weeklyResults,
+    profileVisibility,
+    showOnLeaderboard,
+    setThemePreference,
     setSoundEnabled,
     setHapticsEnabled,
-    setDarkModeEnabled,
+    setShowClueLegend,
+    setDailyReminder,
+    setStreakReminder,
+    setWeeklyResults,
+    setShowOnLeaderboard,
+    resetProgress,
+    achievements,
+    colorblindMode,
+    setColorblindMode,
   } = useGameStore();
 
-  const [dailyReminder, setDailyReminder] = useState(true);
-  const [streakAlert, setStreakAlert] = useState(true);
-  const [weeklyChallenge, setWeeklyChallenge] = useState(false);
-  const [leaderboardUpdates, setLeaderboardUpdates] = useState(false);
+  const { user, signInWithGoogle, signOut } = useAuthStore();
+  const isGuest = user?.is_anonymous;
 
-  const [colorblindMode, setColorblindMode] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-
-  const handleToggleSound = async (val: boolean) => {
-    setSoundEnabled(val);
-    if (val) {
-      await playSound('placement');
-    }
+  const handleThemeChange = (pref: 'dark' | 'light' | 'auto') => {
+    setThemePreference(pref);
   };
 
-  const handleToggleDarkMode = async (val: boolean) => {
-    setDarkModeEnabled(val);
-    await playSound('unlock');
-  };
-
-  const handleRestorePurchases = async () => {
-    await playSound('unlock');
-    Alert.alert('Purchases Restored 🪡', 'All previous store purchases have been restored successfully.');
-  };
-
-  const handlePrivacyPolicy = () => {
-    Alert.alert('Privacy Policy 🔒', 'Opening privacy policy in browser...');
-  };
-
-  const handleRateGame = async () => {
-    await playSound('unlock');
-    Alert.alert('Rate Patches ⭐', 'Thank you for rating! You gave us 5 stars!');
-  };
-
-  const handleDeleteProfile = () => {
+  const confirmReset = () => {
     Alert.alert(
-      'Delete Profile ⚠️',
-      'This will delete all completed levels, stars, streak, and coins. Are you sure you want to reset all progress?',
+      "Reset Progress",
+      "Are you sure you want to wipe all stars and levels? This cannot be undone.",
       [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            resetProgress();
-            playSound('rejection');
-            alert('Progress reset successfully.');
-          },
-        },
+        { text: "Cancel", style: "cancel" },
+        { text: "Reset", style: "destructive", onPress: resetProgress }
       ]
     );
   };
 
-  interface RowItemProps {
-    label: string;
-    rightComponent: React.ReactNode;
-    isFirst: boolean;
-    isLast: boolean;
-  }
-
-  const GroupRow = ({ label, rightComponent, isFirst, isLast }: RowItemProps) => {
-    return (
-      <View
-        style={[
-          styles.rowContainer,
-          {
-            backgroundColor: colors.surface,
-            borderTopLeftRadius: isFirst ? 16 : 0,
-            borderTopRightRadius: isFirst ? 16 : 0,
-            borderBottomLeftRadius: isLast ? 16 : 0,
-            borderBottomRightRadius: isLast ? 16 : 0,
-            borderBottomWidth: isLast ? 0 : 1,
-            borderBottomColor: colors.border,
-          },
-        ]}
-      >
-        <Text style={[styles.rowLabelText, { color: colors.text }]}>{label}</Text>
-        {rightComponent}
-      </View>
+  const confirmDelete = () => {
+    Alert.alert(
+      "Delete Account",
+      "Are you sure you want to permanently remove all data?",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: resetProgress }
+      ]
     );
   };
 
+  const renderToggle = (value: boolean, onValueChange: (val: boolean) => void) => (
+    <Pressable 
+      style={[styles.tog, value ? styles.togOn : styles.togOff]}
+      onPress={() => onValueChange(!value)}
+    >
+      <View style={[styles.togKnob, { left: value ? 18 : 2 }]} />
+    </Pressable>
+  );
+
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
-      {/* Header with back button */}
-      <View style={styles.header}>
-        <BouncyPressable
-          style={[styles.backBtn, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-          onPress={() => router.back()}
-        >
-          <Text style={[styles.backBtnText, { color: colors.text }]}>←</Text>
-        </BouncyPressable>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Settings</Text>
-        <View style={{ width: 44 }} />
+    <ScreenLayout>
+      {/* Header Fixed Outside ScrollView */}
+      <View style={styles.setHdr}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={15}>
+          <Feather name="arrow-left" size={24} color={theme.colors.text} />
+        </Pressable>
+        <Text style={styles.setTitle}>Settings</Text>
       </View>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
-        {/* GROUP 1: NOTIFICATIONS */}
-        <Text style={[styles.groupSectionHeader, { color: colors.textMuted }]}>NOTIFICATIONS</Text>
-        <View style={styles.groupWrapper}>
-          <GroupRow
-            label="Daily reminder"
-            rightComponent={
-              <CustomSwitch
-                value={dailyReminder}
-                onValueChange={setDailyReminder}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={true}
-            isLast={false}
-          />
-          <GroupRow
-            label="Streak alert"
-            rightComponent={
-              <CustomSwitch
-                value={streakAlert}
-                onValueChange={setStreakAlert}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={false}
-            isLast={false}
-          />
-          <GroupRow
-            label="Weekly challenge"
-            rightComponent={
-              <CustomSwitch
-                value={weeklyChallenge}
-                onValueChange={setWeeklyChallenge}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={false}
-            isLast={false}
-          />
-          <GroupRow
-            label="Leaderboard updates"
-            rightComponent={
-              <CustomSwitch
-                value={leaderboardUpdates}
-                onValueChange={setLeaderboardUpdates}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={false}
-            isLast={true}
-          />
+
+        {/* Account */}
+        <Text style={styles.setSection}>Account</Text>
+        <View style={styles.setGroup}>
+          <View style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.lavender }]}>
+              <Feather name="user" size={14} color={theme.colors.primary} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Signed in as</Text>
+              <Text style={styles.setRowS}>{isGuest ? 'Guest' : user?.email || 'Loading...'}</Text>
+            </View>
+            {isGuest ? (
+              <Pressable onPress={signInWithGoogle} style={{ backgroundColor: theme.colors.primary, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 }}>
+                <Text style={{ fontSize: 10, color: theme.colors.surface, fontWeight: 'bold' }}>Link Google</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={signOut} style={{ backgroundColor: theme.colors.surfaceContainer, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 }}>
+                <Text style={{ fontSize: 10, color: theme.colors.textMuted, fontWeight: 'bold' }}>Sign out</Text>
+              </Pressable>
+            )}
+          </View>
+          <Pressable style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.lavender }]}>
+              <Feather name="hash" size={14} color={theme.colors.primary} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Display name</Text>
+              <Text style={styles.setRowS}>{displayName}</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <Pressable style={[styles.setRow, { borderBottomWidth: 0 }]}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.lavender }]}>
+              <Feather name="at-sign" size={14} color={theme.colors.primary} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Username</Text>
+              <Text style={styles.setRowS}>{username}</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <Pressable style={[styles.setRow, { borderBottomWidth: 0 }]} onPress={() => router.push('/friends')}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.lavender }]}>
+              <Feather name="users" size={14} color={theme.colors.primary} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Friends</Text>
+              <Text style={styles.setRowS}>Manage friend requests</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
         </View>
 
-        {/* GROUP 2: AUDIO & FEEL */}
-        <Text style={[styles.groupSectionHeader, { color: colors.textMuted }]}>AUDIO & FEEL</Text>
-        <View style={styles.groupWrapper}>
-          <GroupRow
-            label="Sound effects"
-            rightComponent={
-              <CustomSwitch
-                value={soundEnabled}
-                onValueChange={handleToggleSound}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={true}
-            isLast={false}
-          />
-          <GroupRow
-            label="Haptic feedback"
-            rightComponent={
-              <CustomSwitch
-                value={hapticsEnabled}
-                onValueChange={setHapticsEnabled}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={false}
-            isLast={false}
-          />
-          <GroupRow
-            label="Dark mode"
-            rightComponent={
-              <CustomSwitch
-                value={darkModeEnabled}
-                onValueChange={handleToggleDarkMode}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={false}
-            isLast={true}
-          />
-        </View>
-
-        {/* GROUP 3: ACCESSIBILITY */}
-        <Text style={[styles.groupSectionHeader, { color: colors.textMuted }]}>ACCESSIBILITY</Text>
-        <View style={styles.groupWrapper}>
-          <GroupRow
-            label="Colorblind mode"
-            rightComponent={
-              <CustomSwitch
-                value={colorblindMode}
-                onValueChange={setColorblindMode}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={true}
-            isLast={false}
-          />
-          <GroupRow
-            label="Reduce motion"
-            rightComponent={
-              <CustomSwitch
-                value={reduceMotion}
-                onValueChange={setReduceMotion}
-                activeColor={colors.primary}
-              />
-            }
-            isFirst={false}
-            isLast={true}
-          />
-        </View>
-
-        {/* GROUP 4: ACCOUNT */}
-        <Text style={[styles.groupSectionHeader, { color: colors.textMuted }]}>ACCOUNT</Text>
-        <View style={styles.groupWrapper}>
-          <GroupRow
-            label="Linked account"
-            rightComponent={<Text style={[styles.linkedValueText, { color: colors.primary }]}>Google ✓</Text>}
-            isFirst={true}
-            isLast={false}
-          />
-          <GroupRow
-            label="Restore purchases"
-            rightComponent={
-              <BouncyPressable onPress={handleRestorePurchases} style={styles.actionChevronPress}>
-                <Text style={[styles.chevronText, { color: colors.textMuted }]}>➔</Text>
-              </BouncyPressable>
-            }
-            isFirst={false}
-            isLast={true}
-          />
-        </View>
-
-        {/* GROUP 5: ABOUT */}
-        <Text style={[styles.groupSectionHeader, { color: colors.textMuted }]}>ABOUT</Text>
-        <View style={styles.groupWrapper}>
-          <GroupRow
-            label="Version"
-            rightComponent={<Text style={[styles.aboutValueText, { color: colors.textMuted }]}>1.0.0</Text>}
-            isFirst={true}
-            isLast={false}
-          />
-          <GroupRow
-            label="Privacy policy"
-            rightComponent={
-              <BouncyPressable onPress={handlePrivacyPolicy} style={styles.actionChevronPress}>
-                <Text style={styles.aboutLinkText}>🌐</Text>
-              </BouncyPressable>
-            }
-            isFirst={false}
-            isLast={false}
-          />
-          <GroupRow
-            label="Rate Patches"
-            rightComponent={
-              <BouncyPressable onPress={handleRateGame} style={styles.actionChevronPress}>
-                <Text style={styles.goldStarEmoji}>⭐</Text>
-              </BouncyPressable>
-            }
-            isFirst={false}
-            isLast={true}
-          />
-        </View>
-
-        {/* DEVELOPER PANEL / SANDBOX */}
-        <Text style={[styles.groupSectionHeader, { color: colors.textMuted }]}>DEVELOPER PANEL</Text>
-        <View style={[styles.rowContainer, { backgroundColor: colors.surface, borderRadius: 16, padding: 16, flexDirection: 'column', alignItems: 'stretch' }]}>
-          <Text style={[styles.devPanelTitle, { color: colors.text }]}>🛠️ Sandbox Controls</Text>
-          <View style={styles.devButtonsRow}>
-            <BouncyPressable
-              style={[styles.devBtn, { backgroundColor: colors.surfaceContainer }]}
-              onPress={() => addStars(10)}
-            >
-              <Text style={[styles.devBtnText, { color: colors.text }]}>+10 Stars</Text>
-            </BouncyPressable>
-            <BouncyPressable
-              style={[styles.devBtn, { backgroundColor: colors.surfaceContainer }]}
-              onPress={() => setStreak(currentStreak + 1)}
-            >
-              <Text style={[styles.devBtnText, { color: colors.text }]}>+1 Streak</Text>
-            </BouncyPressable>
+        {/* Badges & Achievements */}
+        <Text style={styles.setSection}>Badges & Milestones</Text>
+        <View style={styles.setGroup}>
+          <View style={styles.badgesRow}>
+            <View style={[styles.badgeBox, achievements['star_10'] ? styles.badgeUnlocked : styles.badgeLocked]}>
+              <Text style={styles.badgeIcon}>⭐</Text>
+              <Text style={styles.badgeText}>10 Stars</Text>
+            </View>
+            <View style={[styles.badgeBox, achievements['star_100'] ? styles.badgeUnlocked : styles.badgeLocked]}>
+              <Text style={styles.badgeIcon}>🌟</Text>
+              <Text style={styles.badgeText}>100 Stars</Text>
+            </View>
+            <View style={[styles.badgeBox, achievements['streak_7'] ? styles.badgeUnlocked : styles.badgeLocked]}>
+              <Text style={styles.badgeIcon}>🔥</Text>
+              <Text style={styles.badgeText}>7d Streak</Text>
+            </View>
+            <View style={[styles.badgeBox, achievements['streak_30'] ? styles.badgeUnlocked : styles.badgeLocked]}>
+              <Text style={styles.badgeIcon}>🌋</Text>
+              <Text style={styles.badgeText}>30d Streak</Text>
+            </View>
           </View>
         </View>
 
-        {/* DELETE ACCOUNT / RESET PROFILE */}
-        <View style={styles.resetContainer}>
-          <BouncyPressable onPress={handleDeleteProfile}>
-            <Text style={styles.resetText}>Delete Profile</Text>
-          </BouncyPressable>
+        {/* Appearance */}
+        <Text style={styles.setSection}>Appearance</Text>
+        <View style={styles.setGroup}>
+          <View style={[styles.setRow, { flexDirection: 'column', alignItems: 'stretch', padding: 0 }]}>
+            <Text style={{ paddingHorizontal: 13, paddingTop: 10, paddingBottom: 6, fontSize: 12, color: theme.colors.text }}>Theme</Text>
+            <View style={styles.themeRow}>
+              <Pressable 
+                style={[
+                  styles.themeOpt, 
+                  themePreference === 'dark' && { borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceContainer }
+                ]}
+                onPress={() => handleThemeChange('dark')}
+              >
+                <View style={[styles.themeDot, { backgroundColor: '#0D0D0D', borderColor: themePreference === 'dark' ? theme.colors.primary : theme.colors.outline }]} />
+                <Text style={{ fontSize: 10, color: themePreference === 'dark' ? theme.colors.primary : theme.colors.textMuted }}>Dark</Text>
+              </Pressable>
+              <Pressable 
+                style={[
+                  styles.themeOpt, 
+                  themePreference === 'light' && { borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceContainer }
+                ]}
+                onPress={() => handleThemeChange('light')}
+              >
+                <View style={[styles.themeDot, { backgroundColor: '#F7F2F0', borderColor: themePreference === 'light' ? theme.colors.primary : theme.colors.outline }]} />
+                <Text style={{ fontSize: 10, color: themePreference === 'light' ? theme.colors.primary : theme.colors.textMuted }}>Light</Text>
+              </Pressable>
+              <Pressable 
+                style={[
+                  styles.themeOpt, 
+                  themePreference === 'auto' && { borderColor: theme.colors.primary, backgroundColor: theme.colors.surfaceContainer }
+                ]}
+                onPress={() => handleThemeChange('auto')}
+              >
+                <View style={[styles.themeDot, { borderColor: themePreference === 'auto' ? theme.colors.primary : theme.colors.outline, overflow: 'hidden', flexDirection: 'row', backgroundColor: 'transparent' }]}>
+                  <View style={{ flex: 1, backgroundColor: '#0D0D0D' }} />
+                  <View style={{ flex: 1, backgroundColor: '#F7F2F0' }} />
+                </View>
+                <Text style={{ fontSize: 10, color: themePreference === 'auto' ? theme.colors.primary : theme.colors.textMuted }}>Auto</Text>
+              </Pressable>
+            </View>
+          </View>
+          <Pressable style={[styles.setRow, { borderBottomWidth: 0 }]}>
+            <View style={[styles.setRowIc, { backgroundColor: 'rgba(239,159,39,0.1)' }]}>
+              <Ionicons name="color-palette" size={14} color={theme.colors.coin} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Patch color set</Text>
+              <Text style={styles.setRowS}>{equippedPalette} · 5 colors</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
         </View>
+
+        {/* Gameplay */}
+        <Text style={styles.setSection}>Gameplay</Text>
+        <View style={styles.setGroup}>
+          <View style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.mint }]}>
+              <Ionicons name="volume-medium" size={14} color={theme.colors.mintDark} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Sound effects</Text>
+            </View>
+            {renderToggle(soundEnabled, setSoundEnabled)}
+          </View>
+          <View style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.mint }]}>
+              <Feather name="smartphone" size={14} color={theme.colors.mintDark} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Haptic feedback</Text>
+            </View>
+            {renderToggle(hapticsEnabled, setHapticsEnabled)}
+          </View>
+          <View style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.mint }]}>
+              <Feather name="mouse-pointer" size={14} color={theme.colors.mintDark} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Show clue legend</Text>
+              <Text style={styles.setRowS}>Tall / wide / square icons</Text>
+            </View>
+            {renderToggle(showClueLegend, setShowClueLegend)}
+          </View>
+          <View style={[styles.setRow, { borderBottomWidth: 0 }]}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.mint }]}>
+              <Feather name="eye" size={14} color={theme.colors.mintDark} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Colorblind mode</Text>
+              <Text style={styles.setRowS}>Adds patterns to patches</Text>
+            </View>
+            {renderToggle(colorblindMode, setColorblindMode)}
+          </View>
+        </View>
+
+        {/* Notifications */}
+        <Text style={styles.setSection}>Notifications</Text>
+        <View style={styles.setGroup}>
+          <View style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: 'rgba(239,159,39,0.1)' }]}>
+              <Feather name="bell" size={14} color={theme.colors.coin} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Daily reminder</Text>
+              <Text style={styles.setRowS}>9:00 AM</Text>
+            </View>
+            {renderToggle(dailyReminder, setDailyReminder)}
+          </View>
+          <View style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: 'rgba(239,159,39,0.1)' }]}>
+              <Feather name="bell" size={14} color={theme.colors.coin} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Streak reminder</Text>
+              <Text style={styles.setRowS}>Warn before streak breaks</Text>
+            </View>
+            {renderToggle(streakReminder, setStreakReminder)}
+          </View>
+          <View style={[styles.setRow, { borderBottomWidth: 0 }]}>
+            <View style={[styles.setRowIc, { backgroundColor: 'rgba(239,159,39,0.1)' }]}>
+              <Feather name="award" size={14} color={theme.colors.coin} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Weekly results</Text>
+              <Text style={styles.setRowS}>Final leaderboard recap</Text>
+            </View>
+            {renderToggle(weeklyResults, setWeeklyResults)}
+          </View>
+        </View>
+
+        {/* Privacy */}
+        <Text style={styles.setSection}>Privacy</Text>
+        <View style={styles.setGroup}>
+          <Pressable style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.surfaceContainer }]}>
+              <Feather name="eye" size={14} color={theme.colors.textMuted} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Profile visibility</Text>
+              <Text style={styles.setRowS}>{profileVisibility}</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <View style={[styles.setRow, { borderBottomWidth: 0 }]}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.surfaceContainer }]}>
+              <Feather name="bar-chart-2" size={14} color={theme.colors.textMuted} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Show on leaderboard</Text>
+            </View>
+            {renderToggle(showOnLeaderboard, setShowOnLeaderboard)}
+          </View>
+        </View>
+
+        {/* Support */}
+        <Text style={styles.setSection}>Support</Text>
+        <View style={styles.setGroup}>
+          <Pressable style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.surfaceContainer }]}>
+              <Feather name="help-circle" size={14} color={theme.colors.textMuted} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>How to play</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <Pressable style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.surfaceContainer }]}>
+              <Feather name="message-square" size={14} color={theme.colors.textMuted} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Send feedback</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <Pressable style={styles.setRow}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.surfaceContainer }]}>
+              <Feather name="star" size={14} color={theme.colors.textMuted} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Rate Patches</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <Pressable style={[styles.setRow, { borderBottomWidth: 0 }]}>
+            <View style={[styles.setRowIc, { backgroundColor: theme.colors.surfaceContainer }]}>
+              <Feather name="lock" size={14} color={theme.colors.textMuted} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.setRowT}>Privacy policy</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+        </View>
+
+        {/* Danger zone */}
+        <Text style={[styles.setSection, { color: theme.colors.tertiary }]}>Danger zone</Text>
+        <View style={styles.dangerGroup}>
+          <Pressable style={styles.dangerRow} onPress={confirmReset}>
+            <View style={[styles.setRowIc, { backgroundColor: 'rgba(216,90,48,0.1)' }]}>
+              <Feather name="refresh-cw" size={14} color={theme.colors.tertiary} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.dangerRowT}>Reset progress</Text>
+              <Text style={styles.dangerRowS}>Wipe all stars and levels</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+          <Pressable style={[styles.dangerRow, { borderBottomWidth: 0 }]} onPress={confirmDelete}>
+            <View style={[styles.setRowIc, { backgroundColor: 'rgba(216,90,48,0.1)' }]}>
+              <Feather name="trash-2" size={14} color={theme.colors.tertiary} />
+            </View>
+            <View style={styles.setRowBody}>
+              <Text style={styles.dangerRowT}>Delete account</Text>
+              <Text style={styles.dangerRowS}>Permanently removes all data</Text>
+            </View>
+            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+          </Pressable>
+        </View>
+
+        <Text style={styles.ver}>Patches v1.0.0 · Made with 🧩</Text>
+
       </ScrollView>
-    </SafeAreaView>
+    </ScreenLayout>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
+const styles = StyleSheet.create((theme) => ({
+  scrollContent: {
+    paddingBottom: 24,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 10 : 16,
-    paddingBottom: 10,
+  setHdr: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    marginBottom: 8,
   },
   backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
+    padding: 8,
+    marginLeft: -8,
   },
-  backBtnText: {
-    fontSize: 22,
-    fontWeight: 'bold',
+  setTitle: {
+    fontSize: 18,
+    fontWeight: '500',
+    color: theme.colors.text,
   },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    letterSpacing: -0.5,
-  },
-  scrollContainer: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 40,
-  },
-  groupSectionHeader: {
+  setSection: {
+    paddingHorizontal: 18,
+    paddingTop: 14,
+    paddingBottom: 6,
     fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-    marginTop: 20,
-    marginBottom: 8,
-    marginLeft: 6,
+    fontWeight: '500',
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
+    color: theme.colors.textMuted,
   },
-  groupWrapper: {
-    width: '100%',
+  setGroup: {
+    marginHorizontal: 18,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+    backgroundColor: theme.colors.surface,
   },
-  rowContainer: {
+  setRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    minHeight: 56,
+    gap: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.outline,
   },
-  rowLabelText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  linkedValueText: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  aboutValueText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  aboutLinkText: {
-    fontSize: 16,
-  },
-  goldStarEmoji: {
-    fontSize: 16,
-  },
-  actionChevronPress: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  chevronText: {
-    fontSize: 12,
-    fontWeight: 'bold',
-  },
-  switchContainer: {
-    width: 52,
-    height: 32,
-  },
-  switchTrack: {
-    width: 52,
-    height: 32,
-    borderRadius: 16,
-    position: 'relative',
-    justifyContent: 'center',
-  },
-  switchKnob: {
+  setRowIc: {
     width: 28,
     height: 28,
-    borderRadius: 14,
-    backgroundColor: '#ffffff',
-    position: 'absolute',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  devPanelTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    marginBottom: 12,
-  },
-  devButtonsRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  devBtn: {
+  setRowBody: {
     flex: 1,
-    height: 44,
+  },
+  setRowT: {
+    fontSize: 12,
+    color: theme.colors.text,
+  },
+  setRowS: {
+    fontSize: 10,
+    color: theme.colors.textMuted,
+    marginTop: 1,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    padding: 12,
+    justifyContent: 'space-between',
+  },
+  badgeBox: {
+    width: '23%',
+    aspectRatio: 1,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
   },
-  devBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
+  badgeUnlocked: {
+    backgroundColor: '#FFF8E6',
+    borderColor: '#FCD8A2',
+    opacity: 1,
   },
-  resetContainer: {
+  badgeLocked: {
+    backgroundColor: '#F5F5F5',
+    borderColor: '#E0E0E0',
+    opacity: 0.5,
+  },
+  badgeIcon: {
+    fontSize: 24,
+    marginBottom: 4,
+  },
+  badgeText: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: '#888',
+    textAlign: 'center',
+  },
+  themeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingBottom: 10,
+  },
+  themeOpt: {
+    flex: 1,
+    borderRadius: 9,
+    paddingVertical: 7,
+    paddingHorizontal: 4,
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+  },
+  themeDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginBottom: 4,
+    borderWidth: 1,
+  },
+  tog: {
+    width: 36,
+    height: 20,
+    borderRadius: 10,
     justifyContent: 'center',
-    marginTop: 28,
-    marginBottom: 10,
   },
-  resetText: {
-    color: '#EF4444',
-    fontSize: 15,
-    fontWeight: '800',
+  togOn: {
+    backgroundColor: theme.colors.primary,
   },
-});
+  togOff: {
+    backgroundColor: theme.colors.outline,
+  },
+  togKnob: {
+    position: 'absolute',
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surface,
+  },
+  dangerGroup: {
+    marginHorizontal: 18,
+    borderRadius: 14,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+    backgroundColor: theme.colors.surface,
+  },
+  dangerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.outline,
+  },
+  dangerRowT: {
+    fontSize: 12,
+    color: theme.colors.tertiary,
+  },
+  dangerRowS: {
+    fontSize: 10,
+    color: theme.colors.textMuted,
+    marginTop: 1,
+  },
+  ver: {
+    textAlign: 'center',
+    fontSize: 10,
+    color: theme.colors.textMuted,
+    paddingTop: 24,
+    paddingBottom: 8,
+  },
+}));
+

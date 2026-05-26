@@ -1,102 +1,58 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Vibration } from 'react-native';
-import { useGameStore } from '../store/useGameStore';
+import { useCallback } from 'react';
+import { 
+  SharedValue, 
+  withDelay, 
+  withSequence, 
+  withSpring, 
+  withTiming 
+} from 'react-native-reanimated';
 import { playSound } from '../utils/soundManager';
+import { Patch } from '../store/useGameStore';
+
+// Type mapping to hold Reanimated shared values for each patch ID
+export type PatchAnimationRefs = Record<
+  string, 
+  { scale: SharedValue<number>; opacity: SharedValue<number> }
+>;
 
 export function useWinAnimation() {
-  const {
-    puzzle,
-    patches,
-    isAnimatingWin,
-    showCompleteOverlay,
-    setAnimatingWin,
-    setWaveValue,
-    setGridGlow,
-    completeCurrentPuzzle,
-    hapticsEnabled
-  } = useGameStore();
+  /**
+   * Triggers the staggered wave animation across the provided patches.
+   * 
+   * @param patches The array of placed patches to iterate through
+   * @param patchRefs A dictionary mapping patch IDs to their Reanimated SharedValues
+   */
+  const triggerWinAnimation = useCallback((patches: Patch[], patchRefs: PatchAnimationRefs) => {
+    // 1. Play the win chime via our low-latency sound manager
+    playSound('chime-win');
 
-  const waveAnim = useRef(new Animated.Value(0)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
+    // 2. Iterate through the array of placed patches
+    patches.forEach((patch) => {
+      const refs = patchRefs[patch.id];
+      if (refs) {
+        // 3. Stagger the wave based on position (row + col simulates a top-left to bottom-right sweep)
+        const staggerDelay = (patch.row + patch.col) * 120;
 
-  // Determine if the board is completely solved (all cells filled, patches equal clue count)
-  const isSolved = puzzle !== null &&
-    patches.length === puzzle.clues.length &&
-    patches.reduce((sum, p) => sum + p.width * p.height, 0) === puzzle.grid.rows * puzzle.grid.cols;
+        // 4. Scale sequence: Pop up to 1.05, then satisfying spring back to 1.0
+        refs.scale.value = withDelay(
+          staggerDelay,
+          withSequence(
+            withTiming(1.05, { duration: 150 }),
+            withSpring(1, { damping: 12, stiffness: 200 })
+          )
+        );
 
-  useEffect(() => {
-    if (isSolved && !isAnimatingWin && !showCompleteOverlay) {
-      // Initialize states
-      setAnimatingWin(true);
-      setWaveValue(0);
-      setGridGlow(0);
-
-      playSound('solve');
-
-      if (hapticsEnabled) {
-        Vibration.vibrate(120);
+        // 5. Opacity sequence: Flash/Brighten slightly (lowering opacity exposes the white background), then fade back
+        refs.opacity.value = withDelay(
+          staggerDelay,
+          withSequence(
+            withTiming(0.6, { duration: 150 }),
+            withTiming(1, { duration: 300 })
+          )
+        );
       }
+    });
+  }, []);
 
-      const rows = puzzle.grid.rows;
-      const cols = puzzle.grid.cols;
-      // Max possible row + col value represents the bottom-right corner diagonal
-      const maxDiag = (rows - 1) + (cols - 1);
-
-      waveAnim.setValue(0);
-      glowAnim.setValue(0);
-
-      // Bind Animated values to Zustand store reactively
-      const waveListenerId = waveAnim.addListener(({ value }) => {
-        setWaveValue(value);
-      });
-
-      const glowListenerId = glowAnim.addListener(({ value }) => {
-        setGridGlow(value);
-      });
-
-      // Animation Sequence:
-      // 1. Wave: passes across patches diagonally in 800ms
-      // 2. Glow: grid glow pulses (fade-in then fade-out) in 300ms total
-      Animated.sequence([
-        Animated.timing(waveAnim, {
-          toValue: maxDiag + 2, // slightly overshoot to ensure the wave completely exits the grid
-          duration: 800,
-          useNativeDriver: false,
-        }),
-        Animated.timing(glowAnim, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: false,
-        }),
-        Animated.timing(glowAnim, {
-          toValue: 0,
-          duration: 150,
-          useNativeDriver: false,
-        })
-      ]).start(() => {
-        // Cleanup listeners
-        waveAnim.removeListener(waveListenerId);
-        glowAnim.removeListener(glowListenerId);
-
-        // Reset animation states
-        setWaveValue(-1);
-        setGridGlow(0);
-        setAnimatingWin(false);
-
-        // Award stars and trigger level complete overlay
-        completeCurrentPuzzle();
-      });
-    }
-  }, [
-    isSolved,
-    isAnimatingWin,
-    showCompleteOverlay,
-    puzzle,
-    waveAnim,
-    glowAnim,
-    setAnimatingWin,
-    setWaveValue,
-    setGridGlow,
-    completeCurrentPuzzle
-  ]);
+  return { triggerWinAnimation };
 }

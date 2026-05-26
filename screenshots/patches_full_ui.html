@@ -1,0 +1,533 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.page{display:flex;flex-direction:column;gap:36px;padding:8px 0 24px}
+.lbl{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:10px;padding-left:2px}
+.fr{width:262px;margin:0 auto;background:#0D0D0D;border-radius:36px;overflow:hidden;border:6px solid #1A1A1A}
+.sc{background:#0D0D0D;padding-bottom:20px}
+.sc.lt{background:#F7F2F0}
+.sb{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:10px;color:#555}
+.sb.lt{background:#F7F2F0;color:#BBA}
+
+/* ── HOME ── */
+.h-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0}
+.h-logo{font-size:22px;font-weight:500;color:#F5F3EE;letter-spacing:-1px}
+.h-logo span{color:#7F77DD}
+.h-avt{width:30px;height:30px;border-radius:50%;border:1px solid #2A2A2A;display:flex;align-items:center;justify-content:center;font-size:10px;color:#777}
+.sk-row{padding:12px 18px 0}
+.sk-chip{display:inline-flex;align-items:center;gap:5px;background:#1A1A1A;border-radius:20px;padding:6px 12px}
+.sk-n{font-size:15px;font-weight:500;color:#F5F3EE}
+.sk-t{font-size:10px;color:#555}
+.sk-sep{width:1px;height:12px;background:#2A2A2A}
+.sk-fr{font-size:10px;color:#534AB7}
+.dc{margin:12px 18px 0;background:#141414;border-radius:18px;padding:13px 13px 10px;border:1px solid #1E1E1E}
+.dc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.dc-lbl{font-size:11px;color:#555}
+.dc-bdg{font-size:10px;color:#5DCAA5;background:#091912;padding:3px 8px;border-radius:20px}
+.mg{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-bottom:10px}
+.mc{height:20px;border-radius:4px;background:#1E1E1E}
+.mc.a{background:#26215C}.mc.b{background:#04342C}.mc.c{background:#4A1B0C}.mc.d{background:#412402}.mc.e{background:#4B1528}
+.mc.A{background:#534AB7}.mc.B{background:#0F6E56}.mc.C{background:#993C1D}.mc.D{background:#854F0B}.mc.E{background:#993556}
+.dc-btn{width:100%;background:#534AB7;border:none;border-radius:12px;padding:9px;font-size:12px;font-weight:500;color:#EEEDFE;text-align:center}
+.sr{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 8px}
+.st{font-size:13px;font-weight:500;color:#F5F3EE}
+.sl{font-size:11px;color:#534AB7}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 18px}
+.tile{background:#141414;border-radius:14px;padding:12px 12px 10px;border:1px solid #1E1E1E}
+.ti-ic{font-size:18px;color:#444;margin-bottom:6px}
+.ti-n{font-size:12px;font-weight:500;color:#F5F3EE}
+.ti-s{font-size:10px;color:#3A3A3A;margin-top:1px}
+.tile.wk{border-color:#2A2050}
+.tb{display:flex;justify-content:space-around;padding:14px 0 4px;border-top:1px solid #1A1A1A;margin-top:14px}
+.tbi{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tbi i{font-size:18px;color:#2E2E2E}
+.tbi i.on{color:#534AB7}
+.tbi span{font-size:9px;color:#2E2E2E}
+.tbi span.on{color:#534AB7}
+
+/* ── HUB ── */
+.hh{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 0}
+.hh-l{display:flex;align-items:center;gap:7px}
+.hg{width:26px;height:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.hgi{border-radius:2px;background:#6C3A3A}
+.ht{font-size:20px;font-weight:500;color:#3B1A1A;letter-spacing:-.5px}
+.sp{display:inline-flex;align-items:center;gap:4px;background:#FFF3E8;border:1px solid #F5C4B3;border-radius:20px;padding:4px 10px;font-size:12px;font-weight:500;color:#993C1D}
+.sc-card{margin:12px 18px 0;background:#fff;border-radius:16px;padding:13px 15px;border:1px solid #EDE8E8}
+.sc-lbl{font-size:11px;color:#AAA;text-align:center;margin-bottom:7px}
+.sc-row{display:flex;align-items:center;justify-content:center;gap:7px;margin-bottom:9px}
+.sc-st{font-size:22px}
+.sc-ct{font-size:24px;font-weight:500;color:#3B1A1A}
+.sc-dn{font-size:13px;color:#BBB}
+.sc-bg{height:6px;background:#F0E8E8;border-radius:3px}
+.sc-f{height:6px;width:15%;background:#6C3A3A;border-radius:3px}
+.tiers{display:flex;flex-direction:column;gap:7px;margin:10px 18px 0}
+.tier{border-radius:14px;padding:12px 13px;display:flex;align-items:center;justify-content:space-between}
+.tier.bg{background:#EDE8FC}
+.tier.ez{background:#DFF5EE}
+.tier.lk{background:#F4F4F4;border:1.5px dashed #CCC}
+.t-name{font-size:13px;font-weight:500}
+.tier.bg .t-name{color:#3C2A8A}
+.tier.ez .t-name{color:#0A5C42}
+.tier.lk .t-name{font-size:13px;font-weight:500;color:#AAA;display:flex;align-items:center;gap:4px}
+.t-sub{font-size:10px;margin-top:2px}
+.tier.bg .t-sub{color:#7B68CC}
+.tier.ez .t-sub{color:#3B9E75}
+.tier.lk .t-sub{color:#BBB}
+.t-bdg{display:flex;align-items:center;gap:3px;border-radius:20px;padding:4px 9px;font-size:11px;font-weight:500}
+.tier.bg .t-bdg{background:#D4CCFA;color:#3C2A8A}
+.tier.ez .t-bdg{background:#B8E8D8;color:#0A5C42}
+.hb-tb{display:flex;justify-content:space-around;padding:14px 0 4px;border-top:1px solid #DDD;margin-top:14px}
+.hb-tb .tbi i{color:#CCC}
+.hb-tb .tbi i.on{color:#6C3A3A}
+.hb-tb .tbi span{color:#CCC}
+.hb-tb .tbi span.on{color:#6C3A3A}
+
+/* ── LEVEL SELECT ── */
+.lv-top{padding:10px 18px 4px;display:flex;align-items:center;gap:9px}
+.lv-bk{font-size:20px;color:#444}
+.lv-tr{flex:1}
+.lv-tt{font-size:15px;font-weight:500;color:#F5F3EE}
+.lv-ss{font-size:10px;color:#534AB7;margin-top:1px}
+.lv-pb{margin:0 18px 10px}
+.lv-bg{height:3px;background:#1A1A1A;border-radius:2px;margin-top:5px}
+.lv-f{height:3px;width:75%;background:#534AB7;border-radius:2px}
+.lv-pl{display:flex;justify-content:space-between;font-size:10px;color:#444;margin-top:3px}
+.filt{display:flex;gap:5px;padding:0 18px 10px}
+.fp{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid #222;color:#555}
+.fp.on{background:#534AB7;color:#EEEDFE;border-color:#534AB7}
+.lvg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:0 18px}
+.lt{aspect-ratio:1;border-radius:12px;background:#141414;border:1px solid #1E1E1E;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lt-n{font-size:13px;font-weight:500;color:#F5F3EE}
+.lt-s{font-size:9px;color:#412402}
+.lt.dn .lt-s{color:#EF9F27}
+.lt.pf{background:#1C1A3A;border-color:#534AB7}
+.lt.pf .lt-n{color:#AFA9EC}
+.lt.pf .lt-s{color:#7F77DD}
+.lt.cu{border:2px solid #534AB7}
+.lt.cu .lt-n{color:#AFA9EC}
+.lt.lk{opacity:.3}
+
+/* ── PUZZLE ── */
+.pt{display:flex;align-items:center;justify-content:space-between;padding:8px 18px 4px}
+.pbk{font-size:20px;color:#444}
+.pm{text-align:center}
+.ptt{font-size:12px;font-weight:500;color:#F5F3EE}
+.pts{font-size:10px;color:#444}
+.ptm{font-size:14px;font-weight:500;color:#F5F3EE;font-variant-numeric:tabular-nums}
+.pb{height:2px;background:#1A1A1A;margin:6px 18px}
+.pf{height:2px;width:38%;background:#534AB7}
+.gg{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin:4px 14px 12px}
+.gc{aspect-ratio:1;border-radius:7px;background:#141414;border:1px solid #222;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#555}
+.gc.pa{background:#1C1A3A;border-color:#534AB7;color:#AFA9EC}
+.gc.pb2{background:#091912;border-color:#0F6E56;color:#5DCAA5}
+.gc.pc{background:#1E0D08;border-color:#993C1D;color:#F0997B}
+.gc.pd{background:#1A1000;border-color:#854F0B;color:#EF9F27}
+.gc.pe{background:#1E0918;border-color:#993556;color:#ED93B1}
+.gc.dg{border:1.5px dashed #534AB7;background:#12112A}
+.cr{display:flex;gap:5px;padding:0 14px 12px;flex-wrap:wrap}
+.cp2{display:flex;align-items:center;gap:3px;background:#141414;border:1px solid #222;border-radius:20px;padding:3px 8px;font-size:10px;color:#555}
+.ar{display:flex;justify-content:space-around;padding:0 14px}
+.ab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:#444}
+.ab i{font-size:20px}
+.hcnt{font-size:9px;color:#534AB7;background:#1C1A3A;padding:2px 5px;border-radius:10px;margin-top:1px}
+
+/* ── WIN ── */
+.wi{padding:18px 18px 12px;text-align:center}
+.wi-ring{width:56px;height:56px;border-radius:50%;background:#1C1A3A;border:1.5px solid #534AB7;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:24px;color:#7F77DD}
+.wi-big{font-size:20px;font-weight:500;color:#F5F3EE;letter-spacing:-.5px}
+.wi-sm{font-size:10px;color:#444;margin-top:2px}
+.wr{display:flex;justify-content:center;gap:6px;margin:8px 0 12px}
+.ws{width:24px;height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:13px}
+.ws.f{background:#1C1A3A;color:#EF9F27}
+.ws.e{background:#141414;color:#2A2A2A}
+.wst{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 18px 10px}
+.wsc{background:#141414;border-radius:12px;padding:9px 5px;text-align:center;border:1px solid #1E1E1E}
+.wsv{font-size:15px;font-weight:500;color:#F5F3EE}
+.wsl{font-size:9px;color:#444;margin-top:2px}
+.wsk{margin:0 18px 12px;background:#091912;border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:7px;border:1px solid #0F3024}
+.wsk i{font-size:15px;color:#0F6E56}
+.wskt{font-size:11px;color:#5DCAA5;font-weight:500}
+.sem{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin:0 44px 12px;font-size:12px;text-align:center;line-height:1.5}
+.wba{display:flex;gap:7px;padding:0 18px}
+.wbs{flex:1;padding:9px;border-radius:12px;border:1px solid #222;font-size:11px;color:#888;text-align:center}
+.wbp{flex:1;padding:9px;border-radius:12px;background:#534AB7;font-size:11px;color:#EEEDFE;font-weight:500;text-align:center}
+
+/* ── SHOP ── */
+.sh-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 0}
+.sh-title{font-size:18px;font-weight:500;color:#F5F3EE;letter-spacing:-.3px}
+.coin-chip{display:flex;align-items:center;gap:5px;background:#1A1200;border-radius:20px;padding:5px 11px;border:1px solid #412402}
+.coin-ic{font-size:14px;color:#EF9F27}
+.coin-n{font-size:13px;font-weight:500;color:#EF9F27}
+.sh-cats{display:flex;gap:6px;padding:10px 18px 0;overflow:hidden}
+.shc{padding:5px 13px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid #222;color:#555;white-space:nowrap}
+.shc.on{background:#534AB7;color:#EEEDFE;border-color:#534AB7}
+.sh-sect{padding:14px 18px 6px;font-size:12px;font-weight:500;color:#666}
+.sh-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 18px}
+.sh-item{background:#141414;border-radius:14px;padding:12px 11px 10px;border:1px solid #1E1E1E}
+.sh-item.feat{border-color:#412402}
+.sh-item.owned{border-color:#1C2A1C}
+.sh-iico{font-size:22px;color:#444;margin-bottom:6px;display:block}
+.sh-iname{font-size:12px;font-weight:500;color:#F5F3EE;margin-bottom:2px}
+.sh-idesc{font-size:10px;color:#444;margin-bottom:8px;line-height:1.4}
+.sh-ibtn{width:100%;padding:6px;border-radius:10px;border:none;font-size:11px;font-weight:500;text-align:center;cursor:pointer}
+.sh-ibtn.buy{background:#1A1200;color:#EF9F27;border:1px solid #412402}
+.sh-ibtn.owned-btn{background:#0A1F18;color:#5DCAA5;border:1px solid #0F3024}
+.sh-ibtn.premium{background:#534AB7;color:#EEEDFE}
+.sh-bdg{display:inline-block;font-size:9px;color:#EF9F27;background:#1A1200;padding:2px 6px;border-radius:10px;border:1px solid #412402;margin-bottom:6px}
+.sh-bdg.new{color:#5DCAA5;background:#091912;border-color:#0F3024}
+.sh-row{margin:0 18px;display:flex;flex-direction:column;gap:7px}
+.sh-list-item{background:#141414;border-radius:14px;padding:11px 13px;border:1px solid #1E1E1E;display:flex;align-items:center;gap:10px}
+.sh-li-ico{width:36px;height:36px;border-radius:10px;background:#1C1A3A;display:flex;align-items:center;justify-content:center;font-size:18px;color:#7F77DD;flex-shrink:0}
+.sh-li-body{flex:1}
+.sh-li-name{font-size:12px;font-weight:500;color:#F5F3EE}
+.sh-li-sub{font-size:10px;color:#444;margin-top:1px}
+.sh-li-btn{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:500;border:1px solid #412402;background:#1A1200;color:#EF9F27;white-space:nowrap}
+.sh-li-btn.own{border-color:#0F3024;background:#091912;color:#5DCAA5}
+.sh-coin-val{display:flex;align-items:center;gap:3px;font-size:11px;color:#EF9F27}
+.sh-coin-val i{font-size:12px}
+
+/* ── PROFILE ── */
+.pf-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0}
+.pf-t{font-size:16px;font-weight:500;color:#F5F3EE}
+.pf-set{font-size:18px;color:#444}
+.pf-hero{display:flex;flex-direction:column;align-items:center;padding:14px 18px 10px}
+.pf-av{width:54px;height:54px;border-radius:50%;background:#1C1A3A;border:2px solid #534AB7;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:500;color:#AFA9EC;margin-bottom:8px}
+.pf-name{font-size:15px;font-weight:500;color:#F5F3EE}
+.pf-join{font-size:10px;color:#444;margin-top:2px}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:0 18px 12px}
+.pf-sc{background:#141414;border-radius:12px;padding:9px 5px;text-align:center;border:1px solid #1E1E1E}
+.pf-sv{font-size:15px;font-weight:500;color:#F5F3EE}
+.pf-sl{font-size:9px;color:#444;margin-top:2px}
+.pf-sect{padding:2px 18px 7px;font-size:12px;font-weight:500;color:#666}
+.pf-rows{margin:0 18px;display:flex;flex-direction:column;gap:1px}
+.pf-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#141414;border-bottom:1px solid #1A1A1A}
+.pf-row:first-child{border-radius:12px 12px 0 0}
+.pf-row:last-child{border-radius:0 0 12px 12px;border-bottom:none}
+.pf-row i{font-size:17px;color:#444}
+.pf-row-t{flex:1;font-size:12px;color:#F5F3EE}
+.pf-row-v{font-size:11px;color:#444}
+.pf-row-ch{font-size:15px;color:#2A2A2A}
+.pf-badges{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px;margin-top:10px}
+.pf-badge{width:38px;height:38px;border-radius:10px;background:#141414;border:1px solid #1E1E1E;display:flex;align-items:center;justify-content:center;font-size:18px;color:#444}
+.pf-badge.e{border-color:#534AB7;background:#1C1A3A;color:#7F77DD}
+</style>
+
+<h2 class="sr-only">Patches full UI — home, progress hub, level select, puzzle, win, shop, and profile screens</h2>
+<div class="page">
+
+<div>
+  <div class="lbl">1 — Home</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="h-hdr">
+      <div class="h-logo">patch<span>.</span></div>
+      <div class="h-avt"><i class="ti ti-user" style="font-size:13px" aria-hidden="true"></i></div>
+    </div>
+    <div class="sk-row">
+      <div class="sk-chip">
+        <i class="ti ti-flame" style="font-size:14px;color:#D85A30" aria-hidden="true"></i>
+        <span class="sk-n">14</span><span class="sk-t">day streak</span>
+        <div class="sk-sep"></div>
+        <span class="sk-fr"><i class="ti ti-snowflake" style="font-size:10px" aria-hidden="true"></i> 1 freeze</span>
+      </div>
+    </div>
+    <div class="dc">
+      <div class="dc-top"><span class="dc-lbl">Today · Sunday</span><span class="dc-bdg">Medium</span></div>
+      <div class="mg">
+        <div class="mc A"></div><div class="mc A"></div><div class="mc B"></div><div class="mc B"></div><div class="mc B"></div>
+        <div class="mc A"></div><div class="mc C"></div><div class="mc C"></div><div class="mc C"></div><div class="mc D"></div>
+        <div class="mc E"></div><div class="mc C"></div><div class="mc C"></div><div class="mc D"></div><div class="mc D"></div>
+        <div class="mc E"></div><div class="mc E"></div><div class="mc A"></div><div class="mc A"></div><div class="mc A"></div>
+        <div class="mc E"></div><div class="mc E"></div><div class="mc A"></div><div class="mc A"></div><div class="mc A"></div>
+      </div>
+      <div class="dc-btn">Play today's puzzle</div>
+    </div>
+    <div class="sr"><span class="st">Modes</span><span class="sl">see all</span></div>
+    <div class="tiles">
+      <div class="tile">
+        <div class="ti-ic"><i class="ti ti-layout-grid" aria-hidden="true"></i></div>
+        <div class="ti-n">Levels</div><div class="ti-s">Level 16 · Beginner</div>
+      </div>
+      <div class="tile wk">
+        <div class="ti-ic"><i class="ti ti-trophy" style="color:#7F77DD" aria-hidden="true"></i></div>
+        <div class="ti-n">Weekly</div><div class="ti-s" style="color:#534AB7">5 days left</div>
+      </div>
+    </div>
+    <div class="tb">
+      <div class="tbi"><i class="ti ti-home on" aria-label="Home"></i><span class="on">home</span></div>
+      <div class="tbi"><i class="ti ti-layout-grid" aria-label="Levels"></i><span>levels</span></div>
+      <div class="tbi"><i class="ti ti-shopping-bag" aria-label="Shop"></i><span>shop</span></div>
+      <div class="tbi"><i class="ti ti-trophy" aria-label="Board"></i><span>board</span></div>
+      <div class="tbi"><i class="ti ti-user" aria-label="You"></i><span>you</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">2 — Progress hub</div>
+  <div class="fr"><div class="sc lt">
+    <div class="sb lt"><span>9:41</span><span></span></div>
+    <div class="hh">
+      <div class="hh-l">
+        <div class="hg"><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div><div class="hgi"></div></div>
+        <div class="ht">Patches</div>
+      </div>
+      <div class="sp"><i class="ti ti-flame" style="font-size:13px;color:#D85A30" aria-hidden="true"></i> 5</div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-lbl">Total Stars</div>
+      <div class="sc-row"><span class="sc-st">&#11088;</span><span class="sc-ct">45 <span class="sc-dn">/ 300</span></span></div>
+      <div class="sc-bg"><div class="sc-f"></div></div>
+    </div>
+    <div class="tiers">
+      <div class="tier bg">
+        <div><div class="t-name">Beginner</div><div class="t-sub">20 Levels</div></div>
+        <div class="t-bdg">&#11088; 45/60 <i class="ti ti-chevron-right" style="font-size:11px;margin-left:2px" aria-hidden="true"></i></div>
+      </div>
+      <div class="tier ez">
+        <div><div class="t-name">Easy</div><div class="t-sub">20 Levels</div></div>
+        <div class="t-bdg">&#11088; 0/60 <i class="ti ti-chevron-right" style="font-size:11px;margin-left:2px" aria-hidden="true"></i></div>
+      </div>
+      <div class="tier lk">
+        <div><div class="t-name"><i class="ti ti-lock" style="font-size:12px" aria-hidden="true"></i> Medium</div><div class="t-sub">Unlocks at 70 stars</div></div>
+      </div>
+      <div class="tier lk">
+        <div><div class="t-name"><i class="ti ti-lock" style="font-size:12px" aria-hidden="true"></i> Hard</div><div class="t-sub">Unlocks at 120 stars</div></div>
+      </div>
+    </div>
+    <div class="hb-tb">
+      <div class="tbi"><i class="ti ti-home" aria-label="Home"></i><span>home</span></div>
+      <div class="tbi"><i class="ti ti-layout-grid on" aria-label="Levels"></i><span class="on">levels</span></div>
+      <div class="tbi"><i class="ti ti-shopping-bag" aria-label="Shop"></i><span>shop</span></div>
+      <div class="tbi"><i class="ti ti-trophy" aria-label="Board"></i><span>board</span></div>
+      <div class="tbi"><i class="ti ti-user" aria-label="You"></i><span>you</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">3 — Level select (Beginner)</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="lv-top">
+      <i class="ti ti-arrow-left lv-bk" aria-label="Back"></i>
+      <div class="lv-tr"><div class="lv-tt">Beginner</div><div class="lv-ss">20 levels · &#11088; 45 / 60</div></div>
+    </div>
+    <div class="lv-pb">
+      <div class="lv-bg"><div class="lv-f"></div></div>
+      <div class="lv-pl"><span>15 / 20 done</span><span>45 ★ earned</span></div>
+    </div>
+    <div class="filt">
+      <div class="fp on">All</div>
+      <div class="fp">Incomplete</div>
+      <div class="fp">Perfect</div>
+    </div>
+    <div class="lvg">
+      <div class="lt pf dn"><div class="lt-n">1</div><div class="lt-s">★★★</div></div>
+      <div class="lt pf dn"><div class="lt-n">2</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">3</div><div class="lt-s">★★☆</div></div>
+      <div class="lt dn"><div class="lt-n">4</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">5</div><div class="lt-s">★☆☆</div></div>
+      <div class="lt pf dn"><div class="lt-n">6</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">7</div><div class="lt-s">★★☆</div></div>
+      <div class="lt dn"><div class="lt-n">8</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">9</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">10</div><div class="lt-s">★☆☆</div></div>
+      <div class="lt dn"><div class="lt-n">11</div><div class="lt-s">★★☆</div></div>
+      <div class="lt dn"><div class="lt-n">12</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">13</div><div class="lt-s">★★★</div></div>
+      <div class="lt dn"><div class="lt-n">14</div><div class="lt-s">★★☆</div></div>
+      <div class="lt dn"><div class="lt-n">15</div><div class="lt-s">★★★</div></div>
+      <div class="lt cu"><div class="lt-n">16</div><div class="lt-s" style="color:#534AB7">▶</div></div>
+      <div class="lt lk"><div class="lt-n"><i class="ti ti-lock" aria-hidden="true"></i></div></div>
+      <div class="lt lk"><div class="lt-n"><i class="ti ti-lock" aria-hidden="true"></i></div></div>
+      <div class="lt lk"><div class="lt-n"><i class="ti ti-lock" aria-hidden="true"></i></div></div>
+      <div class="lt lk"><div class="lt-n"><i class="ti ti-lock" aria-hidden="true"></i></div></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">4 — Puzzle</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="pt">
+      <i class="ti ti-arrow-left pbk" aria-label="Back"></i>
+      <div class="pm"><div class="ptt">Daily · Medium</div><div class="pts">Sunday, May 24</div></div>
+      <div class="ptm">1:42</div>
+    </div>
+    <div class="pb"><div class="pf"></div></div>
+    <div class="gg">
+      <div class="gc pa">5</div><div class="gc pa"></div><div class="gc pb2">3</div><div class="gc pb2"></div><div class="gc pb2"></div>
+      <div class="gc pa"></div><div class="gc dg">4</div><div class="gc dg"></div><div class="gc dg"></div><div class="gc pd">2</div>
+      <div class="gc pc">▮</div><div class="gc dg"></div><div class="gc dg"></div><div class="gc pd"></div><div class="gc"></div>
+      <div class="gc pc"></div><div class="gc pc"></div><div class="gc"></div><div class="gc pe">6</div><div class="gc"></div>
+      <div class="gc pc"></div><div class="gc pc"></div><div class="gc"></div><div class="gc pe"></div><div class="gc"></div>
+    </div>
+    <div class="cr">
+      <div class="cp2"><i class="ti ti-square" aria-hidden="true"></i> square</div>
+      <div class="cp2"><i class="ti ti-rectangle-vertical" aria-hidden="true"></i> tall</div>
+      <div class="cp2"><i class="ti ti-rectangle" aria-hidden="true"></i> wide</div>
+    </div>
+    <div class="ar">
+      <div class="ab"><i class="ti ti-arrow-back-up" aria-label="Undo"></i><span>undo</span></div>
+      <div class="ab"><i class="ti ti-bulb" aria-label="Hint"></i><span>hint</span><div class="hcnt">2 left</div></div>
+      <div class="ab"><i class="ti ti-refresh" aria-label="Restart"></i><span>restart</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">5 — Win screen</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="wi">
+      <div class="wi-ring"><i class="ti ti-puzzle" aria-hidden="true"></i></div>
+      <div class="wi-big">Solved</div>
+      <div class="wi-sm">Daily · Sunday, May 24</div>
+    </div>
+    <div class="wr">
+      <div class="ws f"><i class="ti ti-star" aria-hidden="true"></i></div>
+      <div class="ws f"><i class="ti ti-star" aria-hidden="true"></i></div>
+      <div class="ws f"><i class="ti ti-star" aria-hidden="true"></i></div>
+    </div>
+    <div class="wst">
+      <div class="wsc"><div class="wsv">2:14</div><div class="wsl">time</div></div>
+      <div class="wsc"><div class="wsv">0</div><div class="wsl">hints</div></div>
+      <div class="wsc"><div class="wsv">0</div><div class="wsl">mistakes</div></div>
+    </div>
+    <div class="wsk"><i class="ti ti-flame" aria-hidden="true"></i><span class="wskt">15-day streak — keep it up</span></div>
+    <div style="margin:0 18px 5px;font-size:10px;color:#333">Share result (no spoilers)</div>
+    <div class="sem">
+      <span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129CoolGuy;</span><span>&#129CoolGuy;</span><span>&#129CoolGuy;</span>
+      <span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129CoolGuy;</span><span>&#129CoolGuy;</span>
+      <span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129CoolGuy;</span>
+      <span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span>
+      <span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span><span>&#129HighKey;</span>
+    </div>
+    <div class="wba">
+      <div class="wbs"><i class="ti ti-share" style="font-size:12px;margin-right:3px" aria-hidden="true"></i>Share</div>
+      <div class="wbp">Play levels</div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">6 — Shop</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="sh-hdr">
+      <div class="sh-title">Shop</div>
+      <div class="coin-chip"><i class="ti ti-coin coin-ic" aria-hidden="true"></i><span class="coin-n">320</span></div>
+    </div>
+    <div class="sh-cats">
+      <div class="shc on">Power-ups</div>
+      <div class="shc">Themes</div>
+      <div class="shc">Bundles</div>
+    </div>
+    <div class="sh-sect">Hints</div>
+    <div class="sh-grid">
+      <div class="sh-item">
+        <span class="sh-iico"><i class="ti ti-bulb" aria-hidden="true"></i></span>
+        <div class="sh-iname">3 Hints</div>
+        <div class="sh-idesc">Reveal a cell in any puzzle</div>
+        <div class="sh-ibtn buy"><i class="ti ti-coin" style="font-size:11px;margin-right:2px" aria-hidden="true"></i>60 coins</div>
+      </div>
+      <div class="sh-item feat">
+        <div class="sh-bdg">Best value</div>
+        <span class="sh-iico"><i class="ti ti-bulb" aria-hidden="true"></i></span>
+        <div class="sh-iname">10 Hints</div>
+        <div class="sh-idesc">Stock up and save</div>
+        <div class="sh-ibtn buy"><i class="ti ti-coin" style="font-size:11px;margin-right:2px" aria-hidden="true"></i>180 coins</div>
+      </div>
+    </div>
+    <div class="sh-sect">Streak protection</div>
+    <div class="sh-row">
+      <div class="sh-list-item">
+        <div class="sh-li-ico"><i class="ti ti-snowflake" style="color:#85B7EB" aria-hidden="true"></i></div>
+        <div class="sh-li-body">
+          <div class="sh-li-name">Streak freeze</div>
+          <div class="sh-li-sub">Skip one day, keep your streak</div>
+        </div>
+        <div class="sh-li-btn"><i class="ti ti-coin" style="font-size:10px;margin-right:2px" aria-hidden="true"></i>80</div>
+      </div>
+      <div class="sh-list-item">
+        <div class="sh-li-ico" style="background:#1A1200"><i class="ti ti-shield" style="color:#EF9F27" aria-hidden="true"></i></div>
+        <div class="sh-li-body">
+          <div class="sh-li-name">7-day shield</div>
+          <div class="sh-li-sub">One week of auto-freezes</div>
+        </div>
+        <div class="sh-li-btn"><i class="ti ti-coin" style="font-size:10px;margin-right:2px" aria-hidden="true"></i>400</div>
+      </div>
+    </div>
+    <div class="sh-sect" style="padding-top:10px">Themes</div>
+    <div class="sh-grid" style="margin-bottom:4px">
+      <div class="sh-item owned">
+        <div class="sh-bdg new" style="margin-bottom:5px">Owned</div>
+        <span class="sh-iico"><i class="ti ti-moon" style="color:#7F77DD" aria-hidden="true"></i></span>
+        <div class="sh-iname">Dark mode</div>
+        <div class="sh-idesc">Default dark theme</div>
+        <div class="sh-ibtn owned-btn"><i class="ti ti-check" style="font-size:11px;margin-right:2px" aria-hidden="true"></i>Active</div>
+      </div>
+      <div class="sh-item">
+        <span class="sh-iico"><i class="ti ti-leaf" style="color:#5DCAA5" aria-hidden="true"></i></span>
+        <div class="sh-iname">Forest</div>
+        <div class="sh-idesc">Earthy greens and moss</div>
+        <div class="sh-ibtn premium">Unlock — $1.99</div>
+      </div>
+    </div>
+    <div class="tb" style="margin-top:10px">
+      <div class="tbi"><i class="ti ti-home" aria-label="Home"></i><span>home</span></div>
+      <div class="tbi"><i class="ti ti-layout-grid" aria-label="Levels"></i><span>levels</span></div>
+      <div class="tbi"><i class="ti ti-shopping-bag on" aria-label="Shop"></i><span class="on">shop</span></div>
+      <div class="tbi"><i class="ti ti-trophy" aria-label="Board"></i><span>board</span></div>
+      <div class="tbi"><i class="ti ti-user" aria-label="You"></i><span>you</span></div>
+    </div>
+  </div></div>
+</div>
+
+<div>
+  <div class="lbl">7 — Profile</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+    <div class="pf-hdr">
+      <div class="pf-t">Profile</div>
+      <i class="ti ti-settings pf-set" aria-label="Settings"></i>
+    </div>
+    <div class="pf-hero">
+      <div class="pf-av">DN</div>
+      <div class="pf-name">PatchMaster42</div>
+      <div class="pf-join">Playing since Jan 2025</div>
+    </div>
+    <div class="pf-stats">
+      <div class="pf-sc"><div class="pf-sv">142</div><div class="pf-sl">puzzles</div></div>
+      <div class="pf-sc"><div class="pf-sv">14</div><div class="pf-sl">streak</div></div>
+      <div class="pf-sc"><div class="pf-sv">45</div><div class="pf-sl">stars</div></div>
+    </div>
+    <div class="pf-sect">Stats</div>
+    <div class="pf-rows">
+      <div class="pf-row"><i class="ti ti-clock" aria-hidden="true"></i><span class="pf-row-t">Best daily time</span><span class="pf-row-v">1:22</span></div>
+      <div class="pf-row"><i class="ti ti-flame" aria-hidden="true"></i><span class="pf-row-t">Longest streak</span><span class="pf-row-v">31 days</span></div>
+      <div class="pf-row"><i class="ti ti-bulb" aria-hidden="true"></i><span class="pf-row-t">Clean solves</span><span class="pf-row-v">67</span></div>
+      <div class="pf-row"><i class="ti ti-coin" style="color:#EF9F27" aria-hidden="true"></i><span class="pf-row-t">Coins</span><span class="pf-row-v" style="color:#EF9F27">320</span></div>
+    </div>
+    <div class="pf-sect" style="padding-top:10px">Badges</div>
+    <div class="pf-badges">
+      <div class="pf-badge e"><i class="ti ti-flame" aria-hidden="true"></i></div>
+      <div class="pf-badge e"><i class="ti ti-star" aria-hidden="true"></i></div>
+      <div class="pf-badge e"><i class="ti ti-puzzle" aria-hidden="true"></i></div>
+      <div class="pf-badge"><i class="ti ti-trophy" aria-hidden="true"></i></div>
+      <div class="pf-badge"><i class="ti ti-shield" aria-hidden="true"></i></div>
+      <div class="pf-badge"><i class="ti ti-crown" aria-hidden="true"></i></div>
+    </div>
+    <div class="tb" style="margin-top:12px">
+      <div class="tbi"><i class="ti ti-home" aria-label="Home"></i><span>home</span></div>
+      <div class="tbi"><i class="ti ti-layout-grid" aria-label="Levels"></i><span>levels</span></div>
+      <div class="tbi"><i class="ti ti-shopping-bag" aria-label="Shop"></i><span>shop</span></div>
+      <div class="tbi"><i class="ti ti-trophy" aria-label="Board"></i><span>board</span></div>
+      <div class="tbi"><i class="ti ti-user on" aria-label="You"></i><span class="on">you</span></div>
+    </div>
+  </div></div>
+</div>
+
+</div>

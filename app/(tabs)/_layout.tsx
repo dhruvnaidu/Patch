@@ -1,8 +1,16 @@
-import React from 'react';
-import { StyleSheet, Text, View, Dimensions, Platform } from 'react-native';
+import '../../src/styles/theme'; // Ensure Unistyles is configured before StyleSheet.create
+import React, { useEffect } from 'react';
+import { View, Dimensions, Platform, Pressable } from 'react-native';
 import { Tabs } from 'expo-router';
-import { useTheme } from '../../src/styles/theme';
-import BouncyPressable from '../../src/components/BouncyPressable';
+import { StyleSheet } from 'react-native-unistyles';
+import Animated, { 
+  useSharedValue, 
+  useAnimatedStyle, 
+  withSpring
+} from 'react-native-reanimated';
+import { Feather } from '@expo/vector-icons';
+import { playSound } from '../../src/utils/soundManager';
+import * as Haptics from 'expo-haptics';
 
 const { width } = Dimensions.get('window');
 
@@ -12,30 +20,60 @@ interface TabBarProps {
   navigation: any;
 }
 
-function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
-  const { colors, isDark } = useTheme();
+function TabButton({ isFocused, onPress, label, iconName }: any) {
+  // Reanimated shared values
+  const scale = useSharedValue(isFocused ? 1.15 : 1);
+  
+  useEffect(() => {
+    scale.value = withSpring(isFocused ? 1.15 : 1, { damping: 12, stiffness: 150 });
+  }, [isFocused, scale]);
 
-  const TAB_META: Record<string, { icon: string; label: string }> = {
-    index: { icon: '🏠', label: 'Home' },
-    levels: { icon: '🎛️', label: 'Levels' },
-    shop: { icon: '🎁', label: 'Shop' },
-    profile: { icon: '👤', label: 'Profile' },
+  const animatedIconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+
+  const handlePress = async () => {
+    if (!isFocused) {
+      Haptics.selectionAsync();
+      await playSound('click');
+      onPress();
+    }
   };
 
   return (
-    <View style={tabStyles.navBarContainer}>
-      <View style={[
-        tabStyles.floatingDock,
-        {
-          backgroundColor: isDark ? 'rgba(30, 41, 59, 0.96)' : 'rgba(255, 255, 255, 0.97)',
-          borderColor: colors.outline,
-          shadowColor: colors.primary,
-        }
-      ]}>
+    <Pressable 
+      onPress={handlePress}
+      style={styles.tabButton}
+    >
+      <Animated.View style={animatedIconStyle}>
+        <Feather 
+          name={iconName} 
+          size={18} 
+          style={[styles.iconStyle, isFocused && styles.activeIconStyle]} 
+        />
+      </Animated.View>
+      <Animated.Text style={[styles.tabLabel, isFocused && styles.activeTabLabel]}>
+        {label}
+      </Animated.Text>
+    </Pressable>
+  );
+}
+
+function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
+  const TAB_META: Record<string, { icon: any; label: string }> = {
+    index: { icon: 'home', label: 'home' },
+    levels: { icon: 'grid', label: 'levels' },
+    challenges: { icon: 'calendar', label: 'daily' },
+    shop: { icon: 'shopping-bag', label: 'shop' },
+    profile: { icon: 'user', label: 'you' },
+  };
+
+  return (
+    <View style={styles.navBarWrapper}>
+      <View style={styles.navBarContainer}>
         {state.routes.map((route: any, index: number) => {
-          const { options } = descriptors[route.key];
           const isFocused = state.index === index;
-          const meta = TAB_META[route.name] || { icon: '📱', label: route.name };
+          const meta = TAB_META[route.name] || { icon: 'circle', label: route.name };
 
           const onPress = () => {
             const event = navigation.emit({
@@ -50,35 +88,13 @@ function CustomTabBar({ state, descriptors, navigation }: TabBarProps) {
           };
 
           return (
-            <BouncyPressable
+            <TabButton
               key={route.key}
+              isFocused={isFocused}
               onPress={onPress}
-              activeScale={0.9}
-              style={[
-                tabStyles.tabTarget,
-                isFocused && [
-                  tabStyles.activeTab,
-                  { backgroundColor: isDark ? 'rgba(74, 222, 128, 0.1)' : 'rgba(74, 222, 128, 0.08)' }
-                ],
-              ]}
-            >
-              <Text style={[
-                tabStyles.tabIcon,
-                { opacity: isFocused ? 1 : 0.5 },
-                isFocused && tabStyles.activeTabIcon
-              ]}>
-                {meta.icon}
-              </Text>
-              <Text style={[
-                tabStyles.tabLabel,
-                { color: isFocused ? colors.text : colors.textMuted }
-              ]}>
-                {meta.label}
-              </Text>
-              {isFocused && (
-                <View style={[tabStyles.indicator, { backgroundColor: colors.primary }]} />
-              )}
-            </BouncyPressable>
+              label={meta.label}
+              iconName={meta.icon}
+            />
           );
         })}
       </View>
@@ -92,71 +108,53 @@ export default function TabsLayout() {
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: 'transparent' }
       }}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="levels" />
+      <Tabs.Screen name="challenges" />
       <Tabs.Screen name="shop" />
       <Tabs.Screen name="profile" />
     </Tabs>
   );
 }
 
-const tabStyles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
+  navBarWrapper: {
+    backgroundColor: theme.colors.background,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.surfaceContainer,
+    width: '100%',
+  },
   navBarContainer: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-  },
-  floatingDock: {
     flexDirection: 'row',
-    width: width - 32,
-    borderRadius: 24,
-    paddingVertical: 6,
-    paddingHorizontal: 8,
     justifyContent: 'space-around',
-    alignItems: 'center',
-    marginBottom: Platform.OS === 'ios' ? 16 : 20,
-    borderWidth: 1.5,
-    ...Platform.select({
-      ios: {
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.12,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 8,
-      },
-    }),
+    paddingTop: 12,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 12,
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
   },
-  tabTarget: {
-    flex: 1,
+  tabButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    borderRadius: 18,
-    position: 'relative',
+    flexDirection: 'column',
+    gap: 3,
+    flex: 1,
   },
-  activeTab: {},
-  tabIcon: {
-    fontSize: 20,
-    marginBottom: 2,
+  iconStyle: {
+    color: '#888',
   },
-  activeTabIcon: {
-    transform: [{ scale: 1.1 }],
+  activeIconStyle: {
+    color: theme.colors.primary,
   },
   tabLabel: {
-    fontSize: 10,
-    fontWeight: '700',
+    fontFamily: theme.fontFamily.body,
+    fontSize: 9,
+    color: '#888',
   },
-  indicator: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    position: 'absolute',
-    bottom: 2,
+  activeTabLabel: {
+    color: theme.colors.primary,
   },
-});
+}));

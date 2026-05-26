@@ -1,22 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, Platform, Modal, Share, Dimensions } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, SafeAreaView, Pressable, Modal, Share, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence } from 'react-native-reanimated';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import PuzzleBoard from '../src/components/PuzzleBoard';
 import Confetti from '../src/components/Confetti';
-import BouncyPressable from '../src/components/BouncyPressable';
-import { useGameStore, Puzzle } from '../src/store/useGameStore';
-import { useWinAnimation } from '../src/hooks/useWinAnimation';
+import { useGameStore } from '../src/store/useGameStore';
+import { useAuthStore } from '../src/store/useAuthStore';
 import { PRESET_PUZZLES } from '../src/store/presetPuzzles';
-import { useTheme } from '../src/styles/theme';
 import { playSound } from '../src/utils/soundManager';
+import { sharePuzzleResult } from '../src/utils/share';
+import { loadRewardedAd, showRewardedAd } from '../src/utils/ads';
 
-const { height: windowHeight, width: windowWidth } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
 
 export default function ActivePuzzleScreen() {
-  useWinAnimation();
   const router = useRouter();
-  const { colors, gradients, isDark, stitchedBorder } = useTheme();
+  const { theme } = useUnistyles();
 
   const {
     puzzle,
@@ -24,24 +25,42 @@ export default function ActivePuzzleScreen() {
     loadPuzzle,
     undoLastAction,
     clearBoard,
-    totalStars,
-    unlockedPacks,
     useHint,
     hintsUsed,
     invalidPlacementsCount,
-    isAnimatingWin,
     showCompleteOverlay,
     setShowCompleteOverlay,
     currentStreak,
-    levelProgress
+    completeCurrentPuzzle,
   } = useGameStore();
 
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const { isPremium } = useAuthStore();
+
   const [elapsedTime, setElapsedTime] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [dragCellCount, setDragCellCount] = useState<number | null>(null);
+  const [extraHints, setExtraHints] = useState(0);
 
-  // Timer logic
+  const pulseScale = useSharedValue(1);
+
+  useEffect(() => {
+    loadRewardedAd();
+  }, []);
+
+  useEffect(() => {
+    if (!isPremium && hintsUsed >= (3 + extraHints)) {
+      pulseScale.value = withRepeat(
+        withSequence(
+          withTiming(1.2, { duration: 500 }),
+          withTiming(1, { duration: 500 })
+        ),
+        -1, // infinite
+        true
+      );
+    } else {
+      pulseScale.value = withTiming(1, { duration: 200 });
+    }
+  }, [hintsUsed, extraHints, isPremium]);
+
   const isSolved = () => {
     if (!puzzle) return false;
     const totalArea = patches.reduce((sum, p) => sum + p.width * p.height, 0);
@@ -53,18 +72,24 @@ export default function ActivePuzzleScreen() {
   const solved = isSolved();
 
   useEffect(() => {
-    // Reset timer when a new puzzle loads
+    if (solved && !showCompleteOverlay) {
+      completeCurrentPuzzle(); // this triggers overlay if logic in store hasn't
+      setShowCompleteOverlay(true);
+      playSound('unlock'); // replace with win sound
+    }
+  }, [solved]);
+
+  useEffect(() => {
     setElapsedTime(0);
     setIsPaused(false);
+    setExtraHints(0);
   }, [puzzle?.id]);
 
   useEffect(() => {
-    if (solved || showCompleteOverlay || isPaused || isAnimatingWin) return;
-    const interval = setInterval(() => {
-      setElapsedTime((prev) => prev + 1);
-    }, 1000);
+    if (solved || showCompleteOverlay || isPaused) return;
+    const interval = setInterval(() => setElapsedTime((prev) => prev + 1), 1000);
     return () => clearInterval(interval);
-  }, [solved, showCompleteOverlay, isPaused, isAnimatingWin]);
+  }, [solved, showCompleteOverlay, isPaused]);
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
@@ -72,981 +97,401 @@ export default function ActivePuzzleScreen() {
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   };
 
-  const handleInvalidPlacement = (reason: string) => {
-    setFeedback(reason);
-    setTimeout(() => {
-      setFeedback((prev) => (prev === reason ? null : prev));
-    }, 3000);
-  };
-
-  const isLevelUnlocked = (p: any) => {
-    if (p.id >= 1 && p.id <= 100) {
-      if (p.id === 1 || p.id === 21 || p.id === 41 || p.id === 61 || p.id === 81) {
-        return true;
-      }
-      return levelProgress[p.id - 1] !== undefined;
+  const handleNextLevel = async () => {
+    await playSound('click');
+    const nextLevel = PRESET_PUZZLES.find((p) => p.id === (puzzle?.id || 0) + 1);
+    if (nextLevel) {
+      setShowCompleteOverlay(false);
+      loadPuzzle(nextLevel);
+    } else {
+      setShowCompleteOverlay(false);
+      router.push('/(tabs)/levels');
     }
-    if (p.difficulty === 'beginner') return true;
-    return unlockedPacks.includes(p.difficulty);
   };
 
-  const handleUndo = async () => {
-    undoLastAction();
-    await playSound('placement');
+  const handleReplay = async () => {
+    await playSound('click');
+    setShowCompleteOverlay(false);
+    if (puzzle) loadPuzzle(puzzle);
   };
 
-  const handleClear = async () => {
-    clearBoard();
-    setElapsedTime(0);
-    await playSound('rejection');
-  };
-
-  const handleHint = async () => {
-    if (hintsUsed >= 3) {
-      alert("No more hints available for this level!");
-      return;
-    }
-    useHint();
-    await playSound('unlock');
-  };
-
-  const handleRestartFromPause = async () => {
-    clearBoard();
-    setElapsedTime(0);
-    setIsPaused(false);
-    await playSound('rejection');
-  };
-
-  // Generate spoiler-free emoji share grid
-  const getEmojiShareGrid = () => {
-    if (!puzzle) return '';
-    const emojiColors = ['🟩', '🟧', '🟦', '🟪', '🟨', '🟥', '🟫'];
-    let gridString = '';
-    for (let r = 0; r < puzzle.grid.rows; r++) {
-      for (let c = 0; c < puzzle.grid.cols; c++) {
-        const patch = patches.find(
-          (p) => r >= p.row && r < p.row + p.height && c >= p.col && c < p.col + p.width
-        );
-        if (patch) {
-          gridString += emojiColors[patch.clueIndex % emojiColors.length];
-        } else {
-          gridString += '⬜';
-        }
-      }
-      gridString += '\n';
-    }
-    return gridString.trim();
+  const handleMenu = async () => {
+    await playSound('click');
+    setShowCompleteOverlay(false);
+    router.push('/(tabs)/levels');
   };
 
   const handleShare = async () => {
-    if (!puzzle) return;
-    const diffLabel = puzzle.difficulty.charAt(0).toUpperCase() + puzzle.difficulty.slice(1);
-    const shareText = `Patches - Level ${puzzle.id} (${diffLabel})\nSolved in ${formatTime(
-      elapsedTime
-    )}\n💡 Hints: ${hintsUsed} | ⚠️ Mistakes: ${invalidPlacementsCount}\n🔥 ${currentStreak} day streak!\n\n${getEmojiShareGrid()}`;
-
-    try {
-      await Share.share({
-        message: shareText,
-      });
-    } catch (error) {
-      console.warn('Sharing failed', error);
+    await playSound('click');
+    if (puzzle) {
+      await sharePuzzleResult(puzzle, patches, elapsedTime, hintsUsed);
     }
   };
-
-  const renderCompleteOverlay = () => {
-    if (!showCompleteOverlay || !puzzle) return null;
-
-    let starsEarned = 1;
-    if (hintsUsed === 0 && invalidPlacementsCount === 0) {
-      starsEarned = 3;
-    } else if (hintsUsed <= 1 && invalidPlacementsCount <= 2) {
-      starsEarned = 2;
-    }
-
-    const getNextVirtualPuzzle = (currentPuzzle: any) => {
-      const currentId = currentPuzzle.id;
-      const isVirtual = currentId >= 1 && currentId <= 100;
-      if (!isVirtual) return null;
-      
-      const nextId = currentId + 1;
-      let packKey = 'beginner';
-      let offset = 0;
-      if (currentId >= 1 && currentId <= 20) {
-        packKey = 'beginner';
-        offset = 0;
-      } else if (currentId >= 21 && currentId <= 40) {
-        packKey = 'easy';
-        offset = 20;
-      } else if (currentId >= 41 && currentId <= 60) {
-        packKey = 'medium';
-        offset = 40;
-      } else if (currentId >= 61 && currentId <= 80) {
-        packKey = 'hard';
-        offset = 60;
-      } else if (currentId >= 81 && currentId <= 100) {
-        packKey = 'expert';
-        offset = 80;
-      }
-      
-      const nextLevelIndex = nextId - offset - 1;
-      if (nextLevelIndex >= 20) return null; // End of pack
-      
-      const packPuzzles = PRESET_PUZZLES.filter(p => p.difficulty === packKey);
-      if (packPuzzles.length === 0) return null;
-      const basePuzzle = packPuzzles[nextLevelIndex % packPuzzles.length];
-      return {
-        ...basePuzzle,
-        id: nextId,
-      };
-    };
-
-    const nextVirtual = getNextVirtualPuzzle(puzzle);
-    const nextLevel = nextVirtual || PRESET_PUZZLES.find((p) => p.id === puzzle.id + 1);
-    const nextLevelUnlocked = nextLevel ? isLevelUnlocked(nextLevel) : false;
-
-    const handleNextLevel = async () => {
-      if (nextLevel) {
-        await playSound('unlock');
-        loadPuzzle(nextLevel);
-        setFeedback(null);
-      }
-    };
-
-    const handleReplay = async () => {
-      await playSound('unlock');
-      loadPuzzle(puzzle);
-    };
-
-    // Form share emoji rendering in overlay
-    const emojiRows = getEmojiShareGrid().split('\n');
-
-    return (
-      <Modal visible={showCompleteOverlay} transparent={true} animationType="fade">
-        <View style={styles.modalBackdrop}>
-          {/* Confetti Burst */}
-          <Confetti active={showCompleteOverlay} />
-
-          <View style={[styles.bottomSheetCard, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.winTitle, { color: colors.primary }]}>Solved!</Text>
-
-            {/* Star rating row */}
-            <View style={styles.winStarsRow}>
-              {[1, 2, 3].map((star) => (
-                <Text
-                  key={star}
-                  style={[
-                    styles.winStar,
-                    { color: star <= starsEarned ? '#E9A825' : colors.textMuted },
-                  ]}
-                >
-                  ★
-                </Text>
-              ))}
-            </View>
-
-            {/* Stats row */}
-            <View style={[styles.winStatsContainer, { borderColor: colors.outline }]}>
-              <View style={styles.winStatCol}>
-                <Text style={[styles.winStatValue, { color: colors.text }]}>
-                  {formatTime(elapsedTime)}
-                </Text>
-                <Text style={[styles.winStatLabel, { color: colors.textMuted }]}>Time</Text>
-              </View>
-              <View style={styles.winDivider} />
-              <View style={styles.winStatCol}>
-                <Text style={[styles.winStatValue, { color: colors.text }]}>{hintsUsed}</Text>
-                <Text style={[styles.winStatLabel, { color: colors.textMuted }]}>Hints</Text>
-              </View>
-              <View style={styles.winDivider} />
-              <View style={styles.winStatCol}>
-                <Text style={[styles.winStatValue, { color: colors.text }]}>
-                  {invalidPlacementsCount}
-                </Text>
-                <Text style={[styles.winStatLabel, { color: colors.textMuted }]}>Mistakes</Text>
-              </View>
-            </View>
-
-            {/* Streak line */}
-            <View style={styles.streakRow}>
-              <Text style={styles.streakText}>🔥 {currentStreak} day streak!</Text>
-            </View>
-
-            {/* Spoiler-free emoji share grid preview */}
-            <Text style={[styles.shareLabelText, { color: colors.textMuted }]}>
-              Share your result
-            </Text>
-            <View style={[styles.emojiPreviewGrid, { backgroundColor: colors.surfaceContainer }]}>
-              {emojiRows.map((rowText, i) => (
-                <Text key={i} style={styles.emojiPreviewRow}>
-                  {rowText}
-                </Text>
-              ))}
-            </View>
-
-            {/* Two button row */}
-            <View style={styles.winButtonsRow}>
-              <BouncyPressable
-                style={[styles.winPillBtn, styles.winPillBtnOutlined, { borderColor: colors.outline }]}
-                onPress={handleShare}
-              >
-                <Text style={[styles.winPillBtnTextOutlined, { color: colors.text }]}>Share</Text>
-              </BouncyPressable>
-
-              {nextLevel ? (
-                <BouncyPressable
-                  style={[
-                    styles.winPillBtn,
-                    styles.winPillBtnFilled,
-                    { backgroundColor: colors.primary },
-                    !nextLevelUnlocked && { backgroundColor: colors.surfaceContainerLow, opacity: 0.6 },
-                  ]}
-                  onPress={handleNextLevel}
-                  disabled={!nextLevelUnlocked}
-                >
-                  <Text style={[styles.winPillBtnTextFilled, { color: '#ffffff' }]}>
-                    {nextLevelUnlocked ? 'Next level' : 'Locked'}
-                  </Text>
-                </BouncyPressable>
-              ) : (
-                <BouncyPressable
-                  style={[styles.winPillBtn, styles.winPillBtnFilled, { backgroundColor: colors.primary }]}
-                  onPress={handleReplay}
-                >
-                  <Text style={[styles.winPillBtnTextFilled, { color: '#ffffff' }]}>Replay</Text>
-                </BouncyPressable>
-              )}
-            </View>
-
-            {/* Close Button */}
-            <BouncyPressable
-              style={styles.closeWinSheetBtn}
-              onPress={() => setShowCompleteOverlay(false)}
-            >
-              <Text style={[styles.closeWinSheetText, { color: colors.textMuted }]}>Close</Text>
-            </BouncyPressable>
-          </View>
-        </View>
-      </Modal>
-    );
-  };
-
-  const renderPauseOverlay = () => {
-    if (!isPaused || !puzzle) return null;
-
-    return (
-      <Modal visible={isPaused} transparent={true} animationType="fade">
-        <View style={[styles.modalBackdrop, { backgroundColor: 'rgba(26, 46, 41, 0.65)' }]}>
-          <View style={[styles.pauseCard, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.pauseTitle, { color: colors.text }]}>Paused</Text>
-            <Text style={[styles.pauseSubtitle, { color: colors.textMuted }]}>
-              Timer stopped · {formatTime(elapsedTime)}
-            </Text>
-
-            <View style={styles.pauseButtonsContainer}>
-              <BouncyPressable
-                style={[styles.pausePillBtn, { backgroundColor: colors.primary }]}
-                onPress={() => setIsPaused(false)}
-              >
-                <Text style={styles.pausePillBtnText}>Resume</Text>
-              </BouncyPressable>
-
-              <BouncyPressable
-                style={[styles.pausePillBtn, styles.pauseBtnSecondary, { borderColor: colors.outline }]}
-                onPress={() => {
-                  setIsPaused(false);
-                  router.push('/levels');
-                }}
-              >
-                <Text style={[styles.pausePillBtnTextSecondary, { color: colors.text }]}>
-                  ✕ Back to menu
-                </Text>
-              </BouncyPressable>
-
-              <BouncyPressable
-                style={[styles.pausePillBtn, styles.pauseBtnWarning, { backgroundColor: '#FCEBEB' }]}
-                onPress={handleRestartFromPause}
-              >
-                <Text style={styles.pausePillBtnTextWarning}>Restart level</Text>
-              </BouncyPressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    );
-  };
-
-
 
   if (!puzzle) {
     return (
-      <LinearGradient colors={gradients.background} style={styles.safeArea}>
-        <SafeAreaView style={[styles.safeArea, styles.center]}>
-          <Text style={[styles.noPuzzleText, { color: colors.textMuted }]}>No puzzle loaded.</Text>
-          <BouncyPressable
-            style={[styles.backButton, { backgroundColor: colors.primary }]}
-            onPress={() => router.push('/levels')}
-          >
-            <Text style={[styles.backButtonText, { color: '#ffffff' }]}>Go to Level Select</Text>
-          </BouncyPressable>
-        </SafeAreaView>
-      </LinearGradient>
+      <SafeAreaView style={styles.safeArea}>
+        <Text style={{ color: theme.colors.text }}>No puzzle loaded</Text>
+      </SafeAreaView>
     );
   }
 
-  const difficultyLabel = puzzle.difficulty.charAt(0).toUpperCase() + puzzle.difficulty.slice(1);
-  const subLabel = `${difficultyLabel} · ${puzzle.grid.rows}×${puzzle.grid.cols}`;
+  const diffLabel = puzzle.difficulty.charAt(0).toUpperCase() + puzzle.difficulty.slice(1);
 
-  // Expose HUD status string
-  const renderHUDStatusText = () => {
-    if (dragCellCount !== null) {
-      return `drawing patch / ${dragCellCount} cells selected`;
-    }
-    return `patches placed: ${patches.length} / ${puzzle.clues.length}`;
-  };
+  let starsEarned = 1;
+  if (hintsUsed === 0 && invalidPlacementsCount === 0) starsEarned = 3;
+  else if (hintsUsed <= 1 && invalidPlacementsCount <= 2) starsEarned = 2;
 
   return (
-    <LinearGradient colors={gradients.background} style={styles.safeArea}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <View style={styles.mainWrapper}>
-          {/* Top Bar Navigation */}
-          <View style={styles.gameTopBar}>
-            <BouncyPressable
-              style={styles.backNavBtn}
-              onPress={handleUndo}
-            >
-              <Text style={[styles.backNavText, { color: colors.text }]}>← Undo</Text>
-            </BouncyPressable>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.header}>
+        <Pressable onPress={() => router.push('/(tabs)/levels')} style={styles.iconBtn}>
+          <Feather name="arrow-left" size={20} color={theme.colors.textMuted} />
+        </Pressable>
+        <View style={styles.headerInfo}>
+          <Text style={styles.levelName}>Level {puzzle.id} · {diffLabel}</Text>
+        </View>
+        <View style={styles.timerBox}>
+          <Text style={styles.timerText}>{formatTime(elapsedTime)}</Text>
+        </View>
+      </View>
 
-            {/* Timer Center */}
-            <View style={styles.timerCenterWrapper}>
-              <Text style={[styles.timerDigitsText, { color: colors.text }]}>
-                {formatTime(elapsedTime)}
-              </Text>
-              <Text style={[styles.timerSubLabel, { color: colors.textMuted }]}>
-                Level {puzzle.id}
-              </Text>
-            </View>
+      <View style={styles.progressSection}>
+        <View style={styles.progressBar}>
+          <View style={[styles.progressFill, { width: `${Math.min(100, (patches.length / puzzle.clues.length) * 100)}%` }]} />
+        </View>
+      </View>
 
-            {/* Right Buttons: Help + Pause */}
-            <View style={styles.rightTopBarButtons}>
-              <BouncyPressable
-                style={[styles.topIconBtn, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-                onPress={() => router.push('/how-to-play')}
-              >
-                <Text style={styles.topIconTextEmoji}>❓</Text>
-              </BouncyPressable>
+      <View style={styles.chipsRow}>
+        <View style={styles.chip}><Text style={styles.chipText}>Square</Text></View>
+        <View style={styles.chip}><Text style={styles.chipText}>Tall</Text></View>
+        <View style={styles.chip}><Text style={styles.chipText}>Wide</Text></View>
+      </View>
 
-              <BouncyPressable
-                style={[styles.topIconBtn, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-                onPress={() => setIsPaused(true)}
-              >
-                <Text style={styles.topIconTextEmoji}>⏸️</Text>
-              </BouncyPressable>
-            </View>
-          </View>
+      <View style={styles.boardWrap}>
+        <PuzzleBoard onInvalidPlacement={() => {}} onDragChange={() => {}} />
+      </View>
 
-          {/* Subtitle label */}
-          <Text style={[styles.mutedDifficultyText, { color: colors.textMuted }]}>
-            {subLabel}
-          </Text>
-
-          {/* Toast feedback */}
-          {feedback && (
-            <View style={styles.feedbackContainer}>
-              <Text style={styles.feedbackText}>⚠️ {feedback}</Text>
-            </View>
-          )}
-
-          {/* Centered Board Game */}
-          <View style={styles.boardContainer}>
-            <PuzzleBoard
-              onInvalidPlacement={handleInvalidPlacement}
-              onDragChange={setDragCellCount}
-            />
-          </View>
-
-          {/* Bottom HUD */}
-          <View style={styles.bottomHUDContainer}>
-            {/* Undo left */}
-            <BouncyPressable
-              style={[styles.hudPillBtn, { backgroundColor: colors.surface, borderColor: colors.outline }]}
-              onPress={handleUndo}
-            >
-              <Text style={[styles.hudBtnLabelText, { color: colors.text }]}>↩️ Undo</Text>
-            </BouncyPressable>
-
-            {/* Center Status Text */}
-            <View style={styles.hudCenterStatus}>
-              <Text
-                style={[
-                  styles.hudCenterStatusText,
-                  { color: dragCellCount !== null ? colors.primary : colors.textMuted },
-                ]}
-                numberOfLines={1}
-              >
-                {renderHUDStatusText()}
-              </Text>
-            </View>
-
-            {/* Hint right */}
-            <BouncyPressable
-              style={[
-                styles.hudPillBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.outline,
-                  opacity: hintsUsed >= 3 ? 0.5 : 1,
+      <View style={styles.tools}>
+        <Pressable style={styles.toolBtn} onPress={() => { playSound('click'); undoLastAction(); }}>
+          <Feather name="rotate-ccw" size={20} color={theme.colors.textMuted} />
+        </Pressable>
+        <Pressable 
+          style={[styles.toolBtnCenter]} 
+          onPress={() => { 
+            if (isPremium || hintsUsed < (3 + extraHints)) {
+              playSound('click'); 
+              useHint(); 
+            } else {
+              // Trigger Ad
+              playSound('click');
+              setIsPaused(true);
+              showRewardedAd(
+                () => {
+                  setExtraHints(prev => prev + 1);
                 },
-              ]}
-              onPress={handleHint}
-              disabled={hintsUsed >= 3}
-            >
-              <View style={styles.hintBtnInnerWrapper}>
-                <Text style={styles.hudBtnLabelText}>💡 Hint</Text>
-                {/* Remaining Hint Badge */}
-                <View style={[styles.hintCountBadge, { backgroundColor: colors.primary }]}>
-                  <Text style={styles.hintCountBadgeText}>{Math.max(0, 3 - hintsUsed)}</Text>
-                </View>
+                () => {
+                  setIsPaused(false);
+                }
+              );
+            }
+          }}
+        >
+          <Animated.View style={[{ transform: [{ scale: pulseScale }] }]}>
+            <Feather 
+              name={!isPremium && hintsUsed >= (3 + extraHints) ? "video" : "help-circle"} 
+              size={24} 
+              color={theme.colors.primary} 
+            />
+          </Animated.View>
+          <View style={styles.hintBadge}>
+            <Text style={styles.hintBadgeText}>
+              {isPremium ? '∞' : Math.max(0, 3 + extraHints - hintsUsed)}
+            </Text>
+          </View>
+        </Pressable>
+        <Pressable style={styles.toolBtn} onPress={() => { playSound('click'); clearBoard(); }}>
+          <Feather name="refresh-cw" size={20} color={theme.colors.textMuted} />
+        </Pressable>
+      </View>
+
+      <View style={styles.bottomCard}>
+        <Text style={styles.bottomCardText}>+25</Text>
+        <Ionicons name="cash" size={16} color={theme.colors.coin} />
+      </View>
+
+      {/* Win Modal */}
+      <Modal visible={showCompleteOverlay} transparent animationType="fade">
+        <View style={styles.modalBg}>
+          <Confetti active={showCompleteOverlay} />
+          <View style={styles.winCard}>
+            <Text style={styles.winTitle}>Level {puzzle.id} Complete!</Text>
+            
+            <View style={styles.winStars}>
+              {[1, 2, 3].map((s) => (
+                <Ionicons 
+                  key={s} 
+                  name="star" 
+                  size={36} 
+                  color={s <= starsEarned ? theme.colors.coin : theme.colors.surfaceContainer} 
+                />
+              ))}
+            </View>
+
+            <View style={styles.winStats}>
+              <View style={styles.wstCol}>
+                <Text style={styles.wstVal}>{formatTime(elapsedTime)}</Text>
+                <Text style={styles.wstLabel}>Time</Text>
               </View>
-            </BouncyPressable>
+              <View style={styles.wstCol}>
+                <Text style={styles.wstVal}>{hintsUsed}</Text>
+                <Text style={styles.wstLabel}>Hints</Text>
+              </View>
+              <View style={styles.wstCol}>
+                <Text style={styles.wstVal}>{invalidPlacementsCount}</Text>
+                <Text style={styles.wstLabel}>Mistakes</Text>
+              </View>
+            </View>
+
+            <Pressable style={styles.btnNext} onPress={handleNextLevel}>
+              <Text style={styles.btnNextText}>Next Level</Text>
+            </Pressable>
+            
+            <View style={styles.actRow}>
+              <Pressable style={styles.actBtn} onPress={handleReplay}>
+                <Text style={styles.actBtnText}>Replay</Text>
+              </Pressable>
+              <Pressable style={styles.actBtn} onPress={handleShare}>
+                <Text style={styles.actBtnText}>Share</Text>
+              </Pressable>
+            </View>
+
+            <Pressable style={styles.btnMenu} onPress={handleMenu}>
+              <Text style={styles.btnMenuText}>Back to Menu</Text>
+            </Pressable>
           </View>
         </View>
-      </SafeAreaView>
+      </Modal>
 
-      {renderCompleteOverlay()}
-      {renderPauseOverlay()}
-    </LinearGradient>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
   safeArea: {
     flex: 1,
+    backgroundColor: theme.colors.background,
   },
-  center: {
-    justifyContent: 'center',
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 8,
+  },
+  iconBtn: {
+    padding: 8,
+  },
+  headerInfo: {
     alignItems: 'center',
   },
-  noPuzzleText: {
-    fontSize: 16,
+  levelName: {
+    fontSize: 15,
+    fontWeight: '500',
+    color: theme.colors.text,
+  },
+  timerBox: {
+    padding: 8,
+  },
+  timerText: {
+    fontVariant: ['tabular-nums'],
+    fontSize: 15,
+    color: theme.colors.text,
+    fontWeight: '500',
+  },
+  progressSection: {
+    paddingHorizontal: 18,
+    paddingBottom: 10,
+  },
+  progressBar: {
+    height: 4,
+    backgroundColor: theme.colors.surfaceContainer,
+    borderRadius: 2,
+  },
+  progressFill: {
+    height: 4,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 2,
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
     marginBottom: 20,
   },
-  backButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
+  chip: {
+    backgroundColor: theme.colors.surface,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+  },
+  chipText: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+  },
+  boardWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tools: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 40,
+    paddingVertical: 24,
+  },
+  toolBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toolBtnCenter: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: theme.colors.lavender,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hintBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    backgroundColor: theme.colors.tertiary,
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hintBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  bottomCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderWidth: 1,
+    borderColor: theme.colors.coin,
+    alignSelf: 'center',
+    paddingVertical: 6,
+    paddingHorizontal: 16,
     borderRadius: 16,
   },
-  backButtonText: {
+  bottomCardText: {
+    color: theme.colors.coin,
     fontWeight: 'bold',
-    fontSize: 14,
   },
-  mainWrapper: {
+  modalBg: {
     flex: 1,
-    paddingHorizontal: 16,
-    justifyContent: 'space-between',
-    paddingBottom: Platform.OS === 'ios' ? 12 : 24,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
   },
-  gameTopBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    height: 70,
-    marginTop: 8,
-  },
-  backNavBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    justifyContent: 'center',
-  },
-  backNavText: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  timerCenterWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  timerDigitsText: {
-    fontSize: 28,
-    fontWeight: '900',
-    letterSpacing: 0.5,
-  },
-  timerSubLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 1,
-  },
-  rightTopBarButtons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  topIconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 1.5,
-      },
-    }),
-  },
-  topIconTextEmoji: {
-    fontSize: 16,
-  },
-  mutedDifficultyText: {
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-    letterSpacing: 1,
-    marginTop: -8,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  feedbackContainer: {
-    backgroundColor: '#FFCDD2',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    width: '100%',
-    marginVertical: 4,
-  },
-  feedbackText: {
-    color: '#C62828',
-    fontSize: 13,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  boardContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginVertical: 10,
-  },
-  bottomHUDContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    height: 60,
-    marginBottom: 10,
-  },
-  hudPillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    minWidth: 95,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.04,
-        shadowRadius: 4,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
-  },
-  hudBtnLabelText: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  hintBtnInnerWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    position: 'relative',
-  },
-  hintCountBadge: {
-    position: 'absolute',
-    top: -14,
-    right: -24,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hintCountBadgeText: {
-    color: '#ffffff',
-    fontSize: 10,
-    fontWeight: '900',
-  },
-  hudCenterStatus: {
-    flex: 1,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  hudCenterStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  // Modal styles
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(26, 46, 41, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  bottomSheetCard: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+  winCard: {
+    backgroundColor: theme.colors.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
+    paddingTop: 32,
+    paddingBottom: 40,
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -6 },
-        shadowOpacity: 0.12,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 8,
-      },
-    }),
   },
   winTitle: {
-    fontSize: 32,
-    fontWeight: '900',
-    marginBottom: 6,
-  },
-  winStarsRow: {
-    flexDirection: 'row',
-    gap: 8,
+    fontSize: 22,
+    fontWeight: '500',
+    color: theme.colors.text,
     marginBottom: 16,
   },
-  winStar: {
-    fontSize: 36,
-  },
-  winStatsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    borderWidth: 1.5,
-    borderRadius: 16,
-    paddingVertical: 12,
-    width: '100%',
-    marginBottom: 14,
-  },
-  winStatCol: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  winStatValue: {
-    fontSize: 16,
-    fontWeight: '900',
-  },
-  winStatLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 2,
-    textTransform: 'uppercase',
-  },
-  winDivider: {
-    width: 1.5,
-    height: 30,
-    backgroundColor: 'rgba(0,0,0,0.06)',
-  },
-  streakRow: {
-    marginBottom: 16,
-  },
-  streakText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#E07A5F', // Terracotta color
-  },
-  shareLabelText: {
-    fontSize: 11,
-    fontWeight: '800',
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 6,
-  },
-  emojiPreviewGrid: {
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-    minWidth: 140,
-  },
-  emojiPreviewRow: {
-    fontSize: 14,
-    lineHeight: 18,
-    letterSpacing: 2,
-  },
-  winButtonsRow: {
+  winStars: {
     flexDirection: 'row',
     gap: 12,
+    marginBottom: 24,
+  },
+  winStats: {
+    flexDirection: 'row',
     width: '100%',
+    backgroundColor: theme.colors.surfaceContainer,
+    borderRadius: 16,
+    paddingVertical: 16,
+    marginBottom: 24,
   },
-  winPillBtn: {
+  wstCol: {
     flex: 1,
-    height: 52,
-    borderRadius: 26,
-    justifyContent: 'center',
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
-      },
-      android: {
-        elevation: 2,
-      },
-    }),
   },
-  winPillBtnOutlined: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
+  wstVal: {
+    fontSize: 18,
+    fontWeight: '500',
+    color: theme.colors.text,
   },
-  winPillBtnFilled: {
-    // Dynamic
+  wstLabel: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+    marginTop: 4,
   },
-  winPillBtnTextOutlined: {
+  btnNext: {
+    width: '100%',
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  btnNextText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '500',
+    color: theme.colors.surface,
   },
-  winPillBtnTextFilled: {
-    fontSize: 15,
-    fontWeight: '800',
+  actRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: 12,
+    marginBottom: 16,
   },
-  closeWinSheetBtn: {
-    marginTop: 14,
+  actBtn: {
+    flex: 1,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.outline,
+    paddingVertical: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  actBtnText: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: theme.colors.text,
+  },
+  btnMenu: {
     paddingVertical: 8,
   },
-  closeWinSheetText: {
+  btnMenuText: {
     fontSize: 13,
-    fontWeight: '700',
+    color: theme.colors.textMuted,
   },
-  // Pause modal card
-  pauseCard: {
-    width: '80%',
-    maxWidth: 320,
-    borderRadius: 24,
-    padding: 24,
-    alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.15,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 6,
-      },
-    }),
-  },
-  pauseTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    marginBottom: 6,
-  },
-  pauseSubtitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 24,
-  },
-  pauseButtonsContainer: {
-    width: '100%',
-    gap: 12,
-  },
-  pausePillBtn: {
-    width: '100%',
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pausePillBtnText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  pauseBtnSecondary: {
-    backgroundColor: 'transparent',
-    borderWidth: 1.5,
-  },
-  pausePillBtnTextSecondary: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  pauseBtnWarning: {
-    // Dynamic
-  },
-  pausePillBtnTextWarning: {
-    color: '#D32F2F',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  // Full backdrops for Help Screen
-  modalFullBackdrop: {
-    flex: 1,
-  },
-  helpHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    height: 60,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  backBtnCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backIconText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  helpTitleText: {
-    fontSize: 20,
-    fontWeight: '900',
-  },
-  helpScrollContainer: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  helpSection: {
-    marginBottom: 24,
-  },
-  helpSectionHeader: {
-    fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    marginBottom: 8,
-  },
-  helpBodyText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '600',
-  },
-  clueTypesGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 10,
-    marginTop: 4,
-  },
-  clueHelpCard: {
-    width: '48%',
-    borderRadius: 12,
-    padding: 12,
-  },
-  clueHelpName: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  clueHelpDesc: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '600',
-  },
-  howToDrawStrip: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 8,
-    marginTop: 4,
-  },
-  drawStepBox: {
-    flex: 1,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.04)',
-  },
-  stepCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 8,
-  },
-  stepNumText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  stepLabelText: {
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  tipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 10,
-  },
-  tipIcon: {
-    fontSize: 20,
-  },
-  tipTextText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    lineHeight: 16,
-  },
-  starsConditionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginBottom: 10,
-  },
-  goldStarsText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#E9A825',
-    width: 45,
-  },
-  starConditionDesc: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  doneHelpBtn: {
-    margin: 16,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  doneHelpBtnText: {
-    color: '#ffffff',
-    fontSize: 15,
-    fontWeight: '800',
-  },
-});
+}));

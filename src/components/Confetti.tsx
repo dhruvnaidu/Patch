@@ -94,7 +94,7 @@ export default function Confetti({ active, onComplete }: ConfettiProps) {
   if (!active || particlesRef.current.length === 0) return null;
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' as any }]}>
       {particlesRef.current.map((p) => {
         const rotationInterpolated = p.animatedRotate.interpolate({
           inputRange: [0, 360],

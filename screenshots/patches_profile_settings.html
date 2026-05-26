@@ -1,0 +1,404 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.page{display:flex;flex-direction:column;gap:36px;padding:8px 0 24px}
+.lbl{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--color-text-tertiary);margin-bottom:10px;padding-left:2px}
+.fr{width:262px;margin:0 auto;background:#0D0D0D;border-radius:36px;overflow:hidden;border:6px solid #1A1A1A}
+.sc{background:#0D0D0D;padding-bottom:20px}
+.sb{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:10px;color:#555}
+.tb{display:flex;justify-content:space-around;padding:12px 0 4px;border-top:1px solid #1A1A1A;margin-top:14px}
+.tbi{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tbi i{font-size:18px;color:#2E2E2E}
+.tbi i.on{color:#534AB7}
+.tbi span{font-size:9px;color:#2E2E2E}
+.tbi span.on{color:#534AB7}
+
+/* ── PROFILE ── */
+.pf-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 0}
+.pf-title{font-size:18px;font-weight:500;color:#F5F3EE}
+.pf-set-btn{width:30px;height:30px;border-radius:50%;background:#141414;border:1px solid #1E1E1E;display:flex;align-items:center;justify-content:center;font-size:15px;color:#666}
+
+.pf-hero{display:flex;flex-direction:column;align-items:center;padding:16px 18px 12px}
+.pf-av-wrap{position:relative;margin-bottom:10px}
+.pf-av{width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#1C1A3A,#2A2050);border:2px solid #534AB7;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:500;color:#AFA9EC}
+.pf-av-edit{position:absolute;bottom:0;right:0;width:18px;height:18px;border-radius:50%;background:#534AB7;border:1.5px solid #0D0D0D;display:flex;align-items:center;justify-content:center;font-size:9px;color:#EEEDFE}
+.pf-name{font-size:16px;font-weight:500;color:#F5F3EE;letter-spacing:-.3px}
+.pf-handle{font-size:11px;color:#444;margin-top:2px}
+.pf-join{font-size:10px;color:#333;margin-top:3px}
+
+.pf-coin-row{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 12px}
+.coin-chip{display:flex;align-items:center;gap:5px;background:#1A1200;border-radius:20px;padding:5px 12px;border:1px solid #412402}
+.coin-ic{font-size:13px;color:#EF9F27}
+.coin-n{font-size:13px;font-weight:500;color:#EF9F27}
+.coin-add{width:28px;height:28px;border-radius:50%;background:#1A1200;border:1px solid #412402;display:flex;align-items:center;justify-content:center;font-size:14px;color:#EF9F27}
+
+.pf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 18px 14px}
+.psc{background:#141414;border-radius:12px;padding:8px 4px;text-align:center;border:1px solid #1E1E1E}
+.psv{font-size:14px;font-weight:500;color:#F5F3EE}
+.psl{font-size:8px;color:#444;margin-top:2px}
+
+/* streak graph */
+.sg-wrap{margin:0 18px 14px}
+.sg-label{font-size:11px;font-weight:500;color:#555;margin-bottom:7px;display:flex;justify-content:space-between}
+.sg-bars{display:flex;align-items:flex-end;gap:3px;height:40px}
+.sgb{flex:1;border-radius:3px 3px 0 0;min-height:4px}
+.sg-days{display:flex;gap:3px;margin-top:3px}
+.sgd{flex:1;font-size:8px;color:#333;text-align:center}
+
+/* badges */
+.badges-wrap{margin:0 18px 14px}
+.badges-label{font-size:11px;font-weight:500;color:#555;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center}
+.badges-all{font-size:10px;color:#534AB7}
+.badges-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.bdg{border-radius:10px;aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #1E1E1E;background:#141414}
+.bdg i{font-size:16px;color:#2A2A2A}
+.bdg.e{background:#1C1A3A;border-color:#534AB7}
+.bdg.e i{color:#7F77DD}
+.bdg.gold{background:#1A1200;border-color:#412402}
+.bdg.gold i{color:#EF9F27}
+.bdg.teal{background:#091912;border-color:#0F3024}
+.bdg.teal i{color:#5DCAA5}
+.bdg-lbl{font-size:7px;color:#333}
+.bdg.e .bdg-lbl{color:#534AB7}
+.bdg.gold .bdg-lbl{color:#633806}
+.bdg.teal .bdg-lbl{color:#0F6E56}
+
+/* recent activity */
+.act-wrap{margin:0 18px 4px}
+.act-label{font-size:11px;font-weight:500;color:#555;margin-bottom:7px}
+.act-list{display:flex;flex-direction:column;gap:1px}
+.act-row{display:flex;align-items:center;gap:9px;padding:9px 11px;background:#141414;border-bottom:1px solid #1A1A1A}
+.act-row:first-child{border-radius:12px 12px 0 0}
+.act-row:last-child{border-radius:0 0 12px 12px;border-bottom:none}
+.act-ic{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.act-body{flex:1}
+.act-name{font-size:11px;color:#F5F3EE}
+.act-sub{font-size:10px;color:#444;margin-top:1px}
+.act-right{text-align:right}
+.act-stars{font-size:10px;color:#EF9F27}
+.act-time{font-size:9px;color:#333;margin-top:1px}
+
+/* ── SETTINGS ── */
+.set-hdr{display:flex;align-items:center;gap:10px;padding:14px 18px 0}
+.set-back{font-size:20px;color:#555}
+.set-title{font-size:18px;font-weight:500;color:#F5F3EE}
+
+.set-section{padding:14px 18px 6px;font-size:10px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:#444}
+.set-group{margin:0 18px;border-radius:14px;overflow:hidden;border:1px solid #1A1A1A}
+.set-row{display:flex;align-items:center;gap:10px;padding:11px 13px;background:#141414;border-bottom:1px solid #1A1A1A}
+.set-row:last-child{border-bottom:none}
+.set-row-ic{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.set-row-body{flex:1}
+.set-row-t{font-size:12px;color:#F5F3EE}
+.set-row-s{font-size:10px;color:#444;margin-top:1px}
+.set-row-right{display:flex;align-items:center;gap:6px}
+.chev{font-size:14px;color:#2A2A2A}
+.val-txt{font-size:11px;color:#444}
+
+/* toggle */
+.tog{width:36px;height:20px;border-radius:10px;position:relative;flex-shrink:0}
+.tog.on{background:#534AB7}
+.tog.off{background:#2A2A2A}
+.tog-knob{position:absolute;top:2px;width:16px;height:16px;border-radius:50%;background:#F5F3EE;transition:left .15s}
+.tog.on .tog-knob{left:18px}
+.tog.off .tog-knob{left:2px}
+
+/* theme picker */
+.theme-row{display:flex;gap:6px;padding:10px 13px;background:#141414}
+.theme-opt{flex:1;border-radius:9px;padding:7px 4px;text-align:center;border:1px solid #1E1E1E;font-size:10px;color:#555}
+.theme-opt.on{border-color:#534AB7;background:#1C1A3A;color:#AFA9EC}
+.theme-dot{width:14px;height:14px;border-radius:50%;margin:0 auto 4px}
+
+/* difficulty picker */
+.diff-row{display:flex;gap:5px;padding:10px 13px;background:#141414}
+.diff-opt{flex:1;border-radius:8px;padding:6px 0;text-align:center;font-size:10px;color:#555;border:1px solid #1E1E1E}
+.diff-opt.on{background:#534AB7;color:#EEEDFE;border-color:#534AB7}
+
+/* danger zone */
+.danger-group{margin:0 18px;border-radius:14px;overflow:hidden;border:1px solid #2A1010}
+.danger-row{display:flex;align-items:center;gap:10px;padding:11px 13px;background:#141414;border-bottom:1px solid #1A1A1A}
+.danger-row:last-child{border-bottom:none}
+.danger-row-t{font-size:12px;color:#D85A30;flex:1}
+.danger-row-s{font-size:10px;color:#443030;margin-top:1px}
+
+/* version */
+.ver{text-align:center;font-size:10px;color:#2A2A2A;padding:14px 0 4px}
+</style>
+
+<h2 class="sr-only">Patches profile and settings screens</h2>
+<div class="page">
+
+<!-- PROFILE -->
+<div>
+  <div class="lbl">Profile</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+
+    <div class="pf-hdr">
+      <div class="pf-title">Profile</div>
+      <div class="pf-set-btn"><i class="ti ti-settings" aria-label="Settings"></i></div>
+    </div>
+
+    <div class="pf-hero">
+      <div class="pf-av-wrap">
+        <div class="pf-av">DN</div>
+        <div class="pf-av-edit"><i class="ti ti-pencil" aria-hidden="true"></i></div>
+      </div>
+      <div class="pf-name">Dhruv Naidu</div>
+      <div class="pf-handle">@patchmaster42</div>
+      <div class="pf-join">Playing since January 2025</div>
+    </div>
+
+    <div class="pf-coin-row">
+      <div class="coin-chip">
+        <i class="ti ti-coin coin-ic" aria-hidden="true"></i>
+        <span class="coin-n">320 coins</span>
+      </div>
+      <div class="coin-add"><i class="ti ti-plus" aria-hidden="true"></i></div>
+    </div>
+
+    <div class="pf-stats">
+      <div class="psc"><div class="psv">142</div><div class="psl">puzzles</div></div>
+      <div class="psc"><div class="psv" style="color:#D85A30">14</div><div class="psl">streak</div></div>
+      <div class="psc"><div class="psv" style="color:#EF9F27">45</div><div class="psl">stars</div></div>
+      <div class="psc"><div class="psv" style="color:#5DCAA5">67</div><div class="psl">clean</div></div>
+    </div>
+
+    <!-- 7-day solve bar graph -->
+    <div class="sg-wrap">
+      <div class="sg-label"><span>Solve times this week</span><span style="color:#333">mins</span></div>
+      <div class="sg-bars">
+        <div class="sgb" style="height:55%;background:#1C1A3A;border:1px solid #534AB7"></div>
+        <div class="sgb" style="height:70%;background:#1C1A3A;border:1px solid #534AB7"></div>
+        <div class="sgb" style="height:20%;background:#1E1E1E;border:1px solid #2A2A2A"></div>
+        <div class="sgb" style="height:80%;background:#1C1A3A;border:1px solid #534AB7"></div>
+        <div class="sgb" style="height:50%;background:#1C1A3A;border:1px solid #534AB7"></div>
+        <div class="sgb" style="height:65%;background:#1C1A3A;border:1px solid #534AB7"></div>
+        <div class="sgb" style="height:40%;background:#7F77DD;border:1px solid #7F77DD"></div>
+      </div>
+      <div class="sg-days">
+        <div class="sgd">Mo</div><div class="sgd">Tu</div><div class="sgd" style="color:#D85A30">We</div>
+        <div class="sgd">Th</div><div class="sgd">Fr</div><div class="sgd">Sa</div>
+        <div class="sgd" style="color:#7F77DD">Su</div>
+      </div>
+    </div>
+
+    <!-- badges -->
+    <div class="badges-wrap">
+      <div class="badges-label"><span>Badges</span><span class="badges-all">see all</span></div>
+      <div class="badges-grid">
+        <div class="bdg e"><i class="ti ti-flame" aria-label="Streak badge"></i><span class="bdg-lbl">14 streak</span></div>
+        <div class="bdg gold"><i class="ti ti-star" aria-label="Star badge"></i><span class="bdg-lbl">45 stars</span></div>
+        <div class="bdg teal"><i class="ti ti-bulb" aria-label="Clean badge"></i><span class="bdg-lbl">no hints</span></div>
+        <div class="bdg e"><i class="ti ti-puzzle" aria-label="Puzzle badge"></i><span class="bdg-lbl">100 plays</span></div>
+        <div class="bdg"><i class="ti ti-trophy" aria-hidden="true"></i><span class="bdg-lbl">locked</span></div>
+        <div class="bdg"><i class="ti ti-crown" aria-hidden="true"></i><span class="bdg-lbl">locked</span></div>
+        <div class="bdg"><i class="ti ti-shield" aria-hidden="true"></i><span class="bdg-lbl">locked</span></div>
+        <div class="bdg"><i class="ti ti-rocket" aria-hidden="true"></i><span class="bdg-lbl">locked</span></div>
+        <div class="bdg"><i class="ti ti-medal" aria-hidden="true"></i><span class="bdg-lbl">locked</span></div>
+        <div class="bdg" style="background:#0D0D0D;border-style:dashed;border-color:#1E1E1E"><i class="ti ti-dots" style="color:#1E1E1E" aria-hidden="true"></i><span class="bdg-lbl" style="color:#1E1E1E">+6</span></div>
+      </div>
+    </div>
+
+    <!-- recent activity -->
+    <div class="act-wrap">
+      <div class="act-label" style="font-size:11px;font-weight:500;color:#555;margin-bottom:7px">Recent activity</div>
+      <div class="act-list">
+        <div class="act-row">
+          <div class="act-ic" style="background:#1C1A3A"><i class="ti ti-sun" style="color:#7F77DD" aria-hidden="true"></i></div>
+          <div class="act-body"><div class="act-name">Daily · Sunday</div><div class="act-sub">Medium 5×5</div></div>
+          <div class="act-right"><div class="act-stars">★★★</div><div class="act-time">2:14</div></div>
+        </div>
+        <div class="act-row">
+          <div class="act-ic" style="background:#091912"><i class="ti ti-layout-grid" style="color:#5DCAA5" aria-hidden="true"></i></div>
+          <div class="act-body"><div class="act-name">Level 15 · Beginner</div><div class="act-sub">Easy 4×4</div></div>
+          <div class="act-right"><div class="act-stars">★★★</div><div class="act-time">1:47</div></div>
+        </div>
+        <div class="act-row">
+          <div class="act-ic" style="background:#1A1200"><i class="ti ti-trophy" style="color:#EF9F27" aria-hidden="true"></i></div>
+          <div class="act-body"><div class="act-name">Weekly · Puzzle 3</div><div class="act-sub">Hard 7×7</div></div>
+          <div class="act-right"><div class="act-stars" style="color:#555">★★☆</div><div class="act-time">4:02</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tb">
+      <div class="tbi"><i class="ti ti-home" aria-label="Home"></i><span>home</span></div>
+      <div class="tbi"><i class="ti ti-layout-grid" aria-label="Levels"></i><span>levels</span></div>
+      <div class="tbi"><i class="ti ti-calendar-event" aria-label="Challenges"></i><span>daily</span></div>
+      <div class="tbi"><i class="ti ti-shopping-bag" aria-label="Shop"></i><span>shop</span></div>
+      <div class="tbi"><i class="ti ti-user on" aria-label="You"></i><span class="on">you</span></div>
+    </div>
+  </div></div>
+</div>
+
+<!-- SETTINGS -->
+<div>
+  <div class="lbl">Settings</div>
+  <div class="fr"><div class="sc">
+    <div class="sb"><span>9:41</span><div style="width:8px;height:8px;border-radius:50%;background:#222"></div></div>
+
+    <div class="set-hdr">
+      <i class="ti ti-arrow-left set-back" aria-label="Back to profile"></i>
+      <div class="set-title">Settings</div>
+    </div>
+
+    <!-- Account -->
+    <div class="set-section">Account</div>
+    <div class="set-group">
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1C1A3A"><i class="ti ti-user" style="color:#7F77DD" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Display name</div><div class="set-row-s">Dhruv Naidu</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1C1A3A"><i class="ti ti-at" style="color:#7F77DD" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Username</div><div class="set-row-s">@patchmaster42</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1C1A3A"><i class="ti ti-mail" style="color:#7F77DD" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Email</div><div class="set-row-s">d***@gmail.com</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+    </div>
+
+    <!-- Appearance -->
+    <div class="set-section">Appearance</div>
+    <div class="set-group">
+      <div class="set-row" style="flex-direction:column;align-items:stretch;padding:0">
+        <div style="padding:10px 13px 6px;font-size:12px;color:#F5F3EE">Theme</div>
+        <div class="theme-row">
+          <div class="theme-opt on">
+            <div class="theme-dot" style="background:#0D0D0D;border:1px solid #534AB7"></div>Dark
+          </div>
+          <div class="theme-opt">
+            <div class="theme-dot" style="background:#F7F2F0;border:1px solid #CCC"></div>Light
+          </div>
+          <div class="theme-opt">
+            <div class="theme-dot" style="background:linear-gradient(135deg,#0D0D0D 50%,#F7F2F0 50%);border:1px solid #444"></div>Auto
+          </div>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1200"><i class="ti ti-palette" style="color:#EF9F27" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Patch color set</div><div class="set-row-s">Default · 5 colors</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+    </div>
+
+    <!-- Gameplay -->
+    <div class="set-section">Gameplay</div>
+    <div class="set-group">
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#091912"><i class="ti ti-volume" style="color:#5DCAA5" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Sound effects</div></div>
+        <div class="tog on"><div class="tog-knob"></div></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#091912"><i class="ti ti-music" style="color:#5DCAA5" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Background music</div></div>
+        <div class="tog off"><div class="tog-knob"></div></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#091912"><i class="ti ti-device-mobile-vibration" style="color:#5DCAA5" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Haptic feedback</div></div>
+        <div class="tog on"><div class="tog-knob"></div></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#091912"><i class="ti ti-hand-finger" style="color:#5DCAA5" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Show clue legend</div><div class="set-row-s">Tall / wide / square icons</div></div>
+        <div class="tog on"><div class="tog-knob"></div></div>
+      </div>
+      <div class="set-row" style="flex-direction:column;align-items:stretch;padding:0">
+        <div style="padding:10px 13px 6px;font-size:12px;color:#F5F3EE">Daily puzzle difficulty</div>
+        <div class="diff-row">
+          <div class="diff-opt">Easy</div>
+          <div class="diff-opt on">Medium</div>
+          <div class="diff-opt">Hard</div>
+          <div class="diff-opt">Auto</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div class="set-section">Notifications</div>
+    <div class="set-group">
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#2A1A00"><i class="ti ti-bell" style="color:#EF9F27" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Daily reminder</div><div class="set-row-s">9:00 AM</div></div>
+        <div class="tog on"><div class="tog-knob"></div></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#2A1A00"><i class="ti ti-bell-ringing" style="color:#EF9F27" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Streak reminder</div><div class="set-row-s">Warn before streak breaks</div></div>
+        <div class="tog on"><div class="tog-knob"></div></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#2A1A00"><i class="ti ti-trophy" style="color:#EF9F27" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Weekly results</div><div class="set-row-s">Final leaderboard recap</div></div>
+        <div class="tog off"><div class="tog-knob"></div></div>
+      </div>
+    </div>
+
+    <!-- Privacy -->
+    <div class="set-section">Privacy</div>
+    <div class="set-group">
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1A1A"><i class="ti ti-eye" style="color:#888" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Profile visibility</div><div class="set-row-s">Everyone</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1A1A"><i class="ti ti-chart-bar" style="color:#888" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Show on leaderboard</div></div>
+        <div class="tog on"><div class="tog-knob"></div></div>
+      </div>
+    </div>
+
+    <!-- Support -->
+    <div class="set-section">Support</div>
+    <div class="set-group">
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1A1A"><i class="ti ti-help" style="color:#888" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">How to play</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1A1A"><i class="ti ti-message" style="color:#888" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Send feedback</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1A1A"><i class="ti ti-star" style="color:#888" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Rate Patches</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row-ic" style="background:#1A1A1A"><i class="ti ti-lock" style="color:#888" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="set-row-t">Privacy policy</div></div>
+        <div class="set-row-right"><i class="ti ti-chevron-right chev" aria-hidden="true"></i></div>
+      </div>
+    </div>
+
+    <!-- Danger zone -->
+    <div class="set-section" style="color:#5A2020">Danger zone</div>
+    <div class="danger-group">
+      <div class="danger-row">
+        <div class="set-row-ic" style="background:#1E0D08"><i class="ti ti-refresh" style="color:#D85A30" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="danger-row-t">Reset progress</div><div style="font-size:10px;color:#443030;margin-top:1px">Wipe all stars and levels</div></div>
+        <i class="ti ti-chevron-right" style="font-size:14px;color:#3A2020" aria-hidden="true"></i>
+      </div>
+      <div class="danger-row">
+        <div class="set-row-ic" style="background:#1E0D08"><i class="ti ti-trash" style="color:#D85A30" aria-hidden="true"></i></div>
+        <div class="set-row-body"><div class="danger-row-t">Delete account</div><div style="font-size:10px;color:#443030;margin-top:1px">Permanently removes all data</div></div>
+        <i class="ti ti-chevron-right" style="font-size:14px;color:#3A2020" aria-hidden="true"></i>
+      </div>
+    </div>
+
+    <div class="ver">Patches v1.0.0 · Made with 🧩</div>
+
+  </div></div>
+</div>
+
+</div>

@@ -1,5 +1,6 @@
-import { Platform } from 'react-native';
-import { useGameStore } from '../store/useGameStore';
+import { Platform, ViewStyle } from 'react-native';
+import { StyleSheet } from 'react-native-unistyles';
+import { useUnistyles } from 'react-native-unistyles';
 
 export interface ThemeColors {
   background: string;
@@ -41,75 +42,75 @@ export const PALETTES_CONFIG: Record<
 > = {
   'Default': {
     light: {
-      background: '#F0FDF4',
+      background: '#F7F2F0',
       surface: '#ffffff',
-      surfaceContainer: '#F1F5F9',
-      surfaceContainerLow: '#E2E8F0',
-      primary: '#4ADE80', // Sage green accent
-      secondary: '#60A5FA', // Sky blue
-      tertiary: '#F472B6', // Lavender/pink
-      outline: '#E2E8F0',
-      border: '#F1F5F9',
-      shadow: '#4A3F35',
-      softCoral: '#F472B6',
-      mint: '#acedd5',
-      mintDark: '#205041',
-      lavender: '#e4d0ff',
-      lavenderDark: '#53397c',
-      sunnyYellow: '#FBBF24',
-      coin: '#FBBF24',
-      text: '#0F172A',
-      textMuted: '#94A3B8',
+      surfaceContainer: '#F7F2F0',
+      surfaceContainerLow: '#EDE8E8',
+      primary: '#534AB7',
+      secondary: '#7F77DD',
+      tertiary: '#D85A30',
+      outline: '#EDE8E8',
+      border: '#F4F4F4',
+      shadow: '#000000',
+      softCoral: '#F5C4B3',
+      mint: '#DFF5EE',
+      mintDark: '#0A5C42',
+      lavender: '#EDE8FC',
+      lavenderDark: '#3C2A8A',
+      sunnyYellow: '#EF9F27',
+      coin: '#EF9F27',
+      text: '#3B1A1A',
+      textMuted: '#AAAAAA',
     },
     dark: {
-      background: '#112117',
-      surface: '#1E293B',
-      surfaceContainer: '#334155',
-      surfaceContainerLow: '#0F172A',
-      primary: '#4ADE80',
-      secondary: '#60A5FA',
-      tertiary: '#F472B6',
-      outline: '#334155',
-      border: '#1E293B',
-      shadow: '#020617',
-      softCoral: '#F472B6',
-      mint: '#1C3D32',
-      mintDark: '#A7F3D0',
-      lavender: '#2F2440',
-      lavenderDark: '#E9D5FF',
-      sunnyYellow: '#FBBF24',
-      coin: '#FBBF24',
-      text: '#F8FAFC',
-      textMuted: '#64748B',
+      background: '#0D0D0D',
+      surface: '#141414',
+      surfaceContainer: '#1A1A1A',
+      surfaceContainerLow: '#0D0D0D',
+      primary: '#534AB7',
+      secondary: '#7F77DD',
+      tertiary: '#D85A30',
+      outline: '#1E1E1E',
+      border: '#2A2A2A',
+      shadow: '#000000',
+      softCoral: '#D85A30',
+      mint: '#091912',
+      mintDark: '#5DCAA5',
+      lavender: '#1C1A3A',
+      lavenderDark: '#AFA9EC',
+      sunnyYellow: '#EF9F27',
+      coin: '#EF9F27',
+      text: '#F5F3EE',
+      textMuted: '#555555',
     },
     gradients: {
       light: {
-        background: ['#F0FDF4', '#FFFFFF'],
-        mint: ['#E8FDF0', '#acedd5'],
-        lavender: ['#F3E9FF', '#e4d0ff'],
-        coral: ['#FFF5F5', '#F472B6'],
+        background: ['#F7F2F0', '#FFFFFF'],
+        mint: ['#DFF5EE', '#B8E8D8'],
+        lavender: ['#EDE8FC', '#D4CCFA'],
+        coral: ['#FFF3E8', '#F5C4B3'],
       },
       dark: {
-        background: ['#112117', '#0F172A'],
-        mint: ['#1C3D32', '#142E26'],
-        lavender: ['#2F2440', '#20182C'],
-        coral: ['#3F201C', '#2F1512'],
+        background: ['#0D0D0D', '#141414'],
+        mint: ['#091912', '#0A1F18'],
+        lavender: ['#1C1A3A', '#12112A'],
+        coral: ['#1A1200', '#412402'],
       },
     },
     patchColors: {
-      light: ['#D1E8E2', '#F1E3D3', '#E2D1F9', '#C5DCA0', '#F5C2C2', '#B3E5FC', '#FFF9C4', '#E8F5E9'],
-      dark: ['#1E3B33', '#3E3227', '#36254F', '#2C3E1F', '#4E2929', '#1C3D52', '#4E461A', '#1B3822'],
+      light: ['#EDE8FC', '#DFF5EE', '#FFF3E8', '#F4F4F4', '#D4CCFA', '#B8E8D8', '#F5C4B3', '#CCCCCC'],
+      dark: ['#26215C', '#04342C', '#4A1B0C', '#412402', '#4B1528', '#534AB7', '#0F6E56', '#993C1D'],
     },
   },
   'Terra': {
     light: {
-      background: '#FDF6F0', // Soft peach warm background
+      background: '#FDF6F0',
       surface: '#ffffff',
       surfaceContainer: '#FCEBE6',
       surfaceContainerLow: '#EED9D0',
-      primary: '#E07A5F', // Terracotta warm accent
-      secondary: '#F4A261', // Soft peach/orange
-      tertiary: '#E9C46A', // Sand gold
+      primary: '#E07A5F',
+      secondary: '#F4A261',
+      tertiary: '#E9C46A',
       outline: '#F2DFD7',
       border: '#F9ECE6',
       shadow: '#5C3D35',
@@ -124,7 +125,7 @@ export const PALETTES_CONFIG: Record<
       textMuted: '#967A73',
     },
     dark: {
-      background: '#2F1C18', // Deep terracotta dark
+      background: '#2F1C18',
       surface: '#3F2722',
       surfaceContainer: '#543630',
       surfaceContainerLow: '#20110F',
@@ -165,13 +166,13 @@ export const PALETTES_CONFIG: Record<
   },
   'Midnight': {
     light: {
-      background: '#EDF2F7', // Muted ice-blue
+      background: '#EDF2F7',
       surface: '#ffffff',
       surfaceContainer: '#E2E8F0',
       surfaceContainerLow: '#CBD5E1',
-      primary: '#1A365D', // Dark navy accent
-      secondary: '#3182CE', // Bright blue
-      tertiary: '#9F7AEA', // Soft violet
+      primary: '#1A365D',
+      secondary: '#3182CE',
+      tertiary: '#9F7AEA',
       outline: '#E2E8F0',
       border: '#EDF2F7',
       shadow: '#0A1128',
@@ -186,11 +187,11 @@ export const PALETTES_CONFIG: Record<
       textMuted: '#718096',
     },
     dark: {
-      background: '#0B132B', // Deep space navy
+      background: '#0B132B',
       surface: '#1C2541',
       surfaceContainer: '#3A506B',
       surfaceContainerLow: '#070D1F',
-      primary: '#5BC0BE', // Aquamarine teal
+      primary: '#5BC0BE',
       secondary: '#3A506B',
       tertiary: '#6FFFE9',
       outline: '#2A3454',
@@ -227,13 +228,13 @@ export const PALETTES_CONFIG: Record<
   },
   'Cherry': {
     light: {
-      background: '#FFF0F5', // Soft pink rose/cherry backdrop
+      background: '#FFF0F5',
       surface: '#ffffff',
       surfaceContainer: '#FFE4E1',
       surfaceContainerLow: '#FCD8DC',
-      primary: '#FF6B8B', // Soft cherry pink
-      secondary: '#FF8E53', // Warm peach
-      tertiary: '#D5BAFF', // Soft purple
+      primary: '#FF6B8B',
+      secondary: '#FF8E53',
+      tertiary: '#D5BAFF',
       outline: '#FFE4E1',
       border: '#FFF0F5',
       shadow: '#5C1D2A',
@@ -248,7 +249,7 @@ export const PALETTES_CONFIG: Record<
       textMuted: '#A37081',
     },
     dark: {
-      background: '#2B0E17', // Deep dark cherry
+      background: '#2B0E17',
       surface: '#3F1624',
       surfaceContainer: '#542031',
       surfaceContainerLow: '#1A060C',
@@ -289,11 +290,11 @@ export const PALETTES_CONFIG: Record<
   },
   'Forest': {
     light: {
-      background: '#E8F5E9', // Soft forest green
+      background: '#E8F5E9',
       surface: '#ffffff',
       surfaceContainer: '#C8E6C9',
       surfaceContainerLow: '#A5D6A7',
-      primary: '#2E7D32', // Forest emerald green
+      primary: '#2E7D32',
       secondary: '#81C784',
       tertiary: '#FBBF24',
       outline: '#C8E6C9',
@@ -310,7 +311,7 @@ export const PALETTES_CONFIG: Record<
       textMuted: '#607D8B',
     },
     dark: {
-      background: '#0D1F11', // Deep dark forest
+      background: '#0D1F11',
       surface: '#1A3322',
       surfaceContainer: '#2E543A',
       surfaceContainerLow: '#071009',
@@ -351,7 +352,8 @@ export const PALETTES_CONFIG: Record<
   },
 };
 
-export const theme = {
+// Base Theme Settings
+const baseThemeUtils = {
   borderRadius: {
     default: 8,
     lg: 16,
@@ -359,69 +361,115 @@ export const theme = {
     xxl: 32,
     full: 9999,
   },
-  shadows: {
-    tactile: Platform.select({
+  fontFamily: {
+    display: 'Nunito_900Black',
+    body: 'Nunito_600SemiBold',
+  },
+  stitchedBorder: (outlineColor: string) => ({
+    borderWidth: 1.5,
+    borderColor: outlineColor,
+    borderStyle: 'dashed' as const,
+  }),
+  plushShadow: (highlightColor: string, shadowColor: string) => ({
+    // Inner highlight for a padded fabric look
+    borderTopWidth: 2,
+    borderTopColor: highlightColor,
+    // Soft outer drop shadow
+    ...Platform.select({
       ios: {
-        shadowColor: '#4ADE80',
-        shadowOffset: { width: 0, height: 6 },
-        shadowOpacity: 0.12,
+        shadowColor: shadowColor,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
         shadowRadius: 8,
       },
       android: {
-        elevation: 4,
+        elevation: 6,
       },
       default: {},
     }),
-    floating: Platform.select({
-      ios: {
-        shadowColor: '#60A5FA',
-        shadowOffset: { width: 0, height: 10 },
-        shadowOpacity: 0.15,
-        shadowRadius: 16,
-      },
-      android: {
-        elevation: 8,
-      },
-      default: {},
-    }),
-    btn3D: (color: string, shadowColor: string) => ({
-      backgroundColor: color,
-      borderBottomWidth: 5,
-      borderBottomColor: shadowColor,
-    }),
-  },
-  stitchedBorder: {
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderStyle: 'dashed' as const,
-  },
-  fontFamily: {
-    display: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-    body: Platform.OS === 'ios' ? 'System' : 'sans-serif',
-  },
+  }),
 };
 
-export function useTheme() {
-  const darkModeEnabled = useGameStore((state) => state.darkModeEnabled);
-  const equippedPalette = useGameStore((state) => state.equippedPalette);
-
-  // Fallback to Default if the equipped palette doesn't exist
-  const selectedPaletteKey = PALETTES_CONFIG[equippedPalette] ? equippedPalette : 'Default';
-  const paletteConfig = PALETTES_CONFIG[selectedPaletteKey];
-
-  const mode = darkModeEnabled ? 'dark' : 'light';
-
+// Map each palette config into a Unistyles theme
+const buildTheme = (palette: keyof typeof PALETTES_CONFIG, mode: 'light' | 'dark') => {
+  const config = PALETTES_CONFIG[palette];
   return {
-    colors: paletteConfig[mode],
-    gradients: paletteConfig.gradients[mode],
-    patchColors: paletteConfig.patchColors[mode],
+    name: `${palette.toLowerCase()}${mode === 'dark' ? 'Dark' : 'Light'}`,
+    isDark: mode === 'dark',
+    colors: config[mode],
+    gradients: config.gradients[mode],
+    patchColors: config.patchColors[mode],
+    ...baseThemeUtils,
+  };
+};
+
+const appThemes = {
+  defaultLight: buildTheme('Default', 'light'),
+  defaultDark: buildTheme('Default', 'dark'),
+  terraLight: buildTheme('Terra', 'light'),
+  terraDark: buildTheme('Terra', 'dark'),
+  midnightLight: buildTheme('Midnight', 'light'),
+  midnightDark: buildTheme('Midnight', 'dark'),
+  cherryLight: buildTheme('Cherry', 'light'),
+  cherryDark: buildTheme('Cherry', 'dark'),
+  forestLight: buildTheme('Forest', 'light'),
+  forestDark: buildTheme('Forest', 'dark'),
+};
+
+const breakpoints = {
+  xs: 0,
+  sm: 300,
+  md: 500,
+  lg: 800,
+  xl: 1200
+};
+
+type AppBreakpoints = typeof breakpoints;
+type AppThemes = typeof appThemes;
+
+declare module 'react-native-unistyles' {
+  export interface UnistylesBreakpoints extends AppBreakpoints {}
+  export interface UnistylesThemes extends AppThemes {}
+}
+
+StyleSheet.configure({
+  breakpoints,
+  themes: appThemes,
+  settings: {
+    initialTheme: 'defaultLight',
+    adaptiveThemes: false // We control this manually via ThemeSync.tsx + Zustand
+  }
+});
+
+// For gradual migration of old components that still import useTheme() directly
+export function useTheme() {
+  const { theme } = useUnistyles();
+  
+  return {
+    colors: theme.colors,
+    gradients: theme.gradients,
+    patchColors: theme.patchColors,
     borderRadius: theme.borderRadius,
-    shadows: theme.shadows,
-    stitchedBorder: {
-      ...theme.stitchedBorder,
-      borderColor: paletteConfig[mode].outline,
-    },
     fontFamily: theme.fontFamily,
-    isDark: darkModeEnabled,
+    stitchedBorder: theme.stitchedBorder(theme.colors.outline),
+    isDark: theme.isDark,
+    // Provide old shadow implementations as fallback for non-migrated components
+    shadows: {
+      tactile: Platform.select({
+        ios: { shadowColor: '#4ADE80', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.12, shadowRadius: 8 },
+        android: { elevation: 4 },
+        default: {},
+      }),
+      floating: Platform.select({
+        ios: { shadowColor: '#60A5FA', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.15, shadowRadius: 16 },
+        android: { elevation: 8 },
+        default: {},
+      }),
+      btn3D: (color: string, shadowColor: string) => ({
+        backgroundColor: color,
+        borderBottomWidth: 5,
+        borderBottomColor: shadowColor,
+      }),
+    }
   };
 }
