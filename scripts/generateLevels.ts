@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { generatePuzzle } from '../src/utils/puzzleGenerator';
+import { generatePuzzle } from '../src/engine/generator';
 import { Puzzle } from '../src/store/useGameStore';
 
 function generatePack(packKey: string, difficulty: 'beginner' | 'easy', count: number, startId: number) {

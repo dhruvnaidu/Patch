@@ -1,23 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, SafeAreaView, Pressable, Modal, Share, Dimensions } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, SafeAreaView, Pressable, Dimensions } from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence } from 'react-native-reanimated';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import PuzzleBoard from '../src/components/PuzzleBoard';
-import Confetti from '../src/components/Confetti';
 import { useGameStore } from '../src/store/useGameStore';
 import { useAuthStore } from '../src/store/useAuthStore';
-import { PRESET_PUZZLES } from '../src/store/presetPuzzles';
 import { playSound } from '../src/utils/soundManager';
-import { sharePuzzleResult } from '../src/utils/share';
+import HowToPlayModal from '../src/components/HowToPlayModal';
 import { loadRewardedAd, showRewardedAd } from '../src/utils/ads';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 export default function ActivePuzzleScreen() {
   const router = useRouter();
+  const routeParams = useLocalSearchParams();
   const { theme } = useUnistyles();
+
+  // Level mode params (passed from LevelSelect)
+  const mode = (routeParams.mode as string) || 'free';
+  const levelDifficulty = (routeParams.difficulty as string) || '';
+  const levelIndex = routeParams.levelIndex ? Number(routeParams.levelIndex) : 0;
 
   const {
     puzzle,
@@ -28,10 +32,8 @@ export default function ActivePuzzleScreen() {
     useHint,
     hintsUsed,
     invalidPlacementsCount,
-    showCompleteOverlay,
-    setShowCompleteOverlay,
-    currentStreak,
     completeCurrentPuzzle,
+    completeLevel,
   } = useGameStore();
 
   const { isPremium } = useAuthStore();
@@ -39,6 +41,7 @@ export default function ActivePuzzleScreen() {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [extraHints, setExtraHints] = useState(0);
+  const [showHelp, setShowHelp] = useState(false);
 
   const pulseScale = useSharedValue(1);
 
@@ -46,8 +49,11 @@ export default function ActivePuzzleScreen() {
     loadRewardedAd();
   }, []);
 
+  const totalAllowedHints = isPremium ? 999 : 3 + extraHints;
+  const remainingHints = Math.max(0, totalAllowedHints - hintsUsed);
+
   useEffect(() => {
-    if (!isPremium && hintsUsed >= (3 + extraHints)) {
+    if (!isPremium && remainingHints === 0) {
       pulseScale.value = withRepeat(
         withSequence(
           withTiming(1.2, { duration: 500 }),
@@ -59,7 +65,7 @@ export default function ActivePuzzleScreen() {
     } else {
       pulseScale.value = withTiming(1, { duration: 200 });
     }
-  }, [hintsUsed, extraHints, isPremium]);
+  }, [remainingHints, isPremium]);
 
   const isSolved = () => {
     if (!puzzle) return false;
@@ -71,11 +77,38 @@ export default function ActivePuzzleScreen() {
 
   const solved = isSolved();
 
+  // Handle win sequence and navigate to WinScreen
   useEffect(() => {
-    if (solved && !showCompleteOverlay) {
-      completeCurrentPuzzle(); // this triggers overlay if logic in store hasn't
-      setShowCompleteOverlay(true);
-      playSound('unlock'); // replace with win sound
+    if (solved) {
+      if (mode === 'level' && levelDifficulty && levelIndex > 0) {
+        // Calculate stars based on level mode rules
+        let stars = 1;
+        if (elapsedTime < 45 && hintsUsed === 0) stars = 3;
+        else if (elapsedTime < 90 || hintsUsed <= 1) stars = 2;
+        completeLevel(levelDifficulty as any, levelIndex, stars);
+      } else {
+        completeCurrentPuzzle(); // sets isAnimatingWin and handles score updates
+      }
+      playSound('unlock');
+      
+      // Delay navigation to allow grid stitch/glow animation to play out (800ms spec)
+      const timer = setTimeout(() => {
+        router.replace({
+          pathname: '/win',
+          params: {
+            id: puzzle?.id,
+            difficulty: puzzle?.difficulty,
+            time: elapsedTime,
+            hints: hintsUsed,
+            mistakes: invalidPlacementsCount,
+            mode,
+            levelDifficulty,
+            levelIndex: String(levelIndex),
+          }
+        });
+      }, 1000);
+
+      return () => clearTimeout(timer);
     }
   }, [solved]);
 
@@ -86,46 +119,15 @@ export default function ActivePuzzleScreen() {
   }, [puzzle?.id]);
 
   useEffect(() => {
-    if (solved || showCompleteOverlay || isPaused) return;
+    if (solved || isPaused) return;
     const interval = setInterval(() => setElapsedTime((prev) => prev + 1), 1000);
     return () => clearInterval(interval);
-  }, [solved, showCompleteOverlay, isPaused]);
+  }, [solved, isPaused]);
 
   const formatTime = (secs: number) => {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     return `${m}:${s < 10 ? '0' : ''}${s}`;
-  };
-
-  const handleNextLevel = async () => {
-    await playSound('click');
-    const nextLevel = PRESET_PUZZLES.find((p) => p.id === (puzzle?.id || 0) + 1);
-    if (nextLevel) {
-      setShowCompleteOverlay(false);
-      loadPuzzle(nextLevel);
-    } else {
-      setShowCompleteOverlay(false);
-      router.push('/(tabs)/levels');
-    }
-  };
-
-  const handleReplay = async () => {
-    await playSound('click');
-    setShowCompleteOverlay(false);
-    if (puzzle) loadPuzzle(puzzle);
-  };
-
-  const handleMenu = async () => {
-    await playSound('click');
-    setShowCompleteOverlay(false);
-    router.push('/(tabs)/levels');
-  };
-
-  const handleShare = async () => {
-    await playSound('click');
-    if (puzzle) {
-      await sharePuzzleResult(puzzle, patches, elapsedTime, hintsUsed);
-    }
   };
 
   if (!puzzle) {
@@ -137,53 +139,74 @@ export default function ActivePuzzleScreen() {
   }
 
   const diffLabel = puzzle.difficulty.charAt(0).toUpperCase() + puzzle.difficulty.slice(1);
+  const totalClues = puzzle.clues.length;
+  const progressPercent = Math.min(100, (patches.length / totalClues) * 100);
 
-  let starsEarned = 1;
-  if (hintsUsed === 0 && invalidPlacementsCount === 0) starsEarned = 3;
-  else if (hintsUsed <= 1 && invalidPlacementsCount <= 2) starsEarned = 2;
+  const isClean = hintsUsed === 0 && invalidPlacementsCount === 0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      {/* Top Bar */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.push('/(tabs)/levels')} style={styles.iconBtn}>
-          <Feather name="arrow-left" size={20} color={theme.colors.textMuted} />
+        <Pressable onPress={() => router.back()} style={styles.iconBtn} hitSlop={15}>
+          <Feather name="arrow-left" size={24} color={theme.colors.text} />
         </Pressable>
         <View style={styles.headerInfo}>
-          <Text style={styles.levelName}>Level {puzzle.id} · {diffLabel}</Text>
+          <Text style={[styles.levelName, { color: theme.colors.text }]}>
+            Level {puzzle.id} · {diffLabel}
+          </Text>
         </View>
-        <View style={styles.timerBox}>
-          <Text style={styles.timerText}>{formatTime(elapsedTime)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Pressable onPress={() => setShowHelp(true)} style={styles.iconBtn} hitSlop={15}>
+            <Feather name="help-circle" size={24} color={theme.colors.text} />
+          </Pressable>
+          <View style={styles.timerBox}>
+            <Text style={[styles.timerText, { color: theme.colors.text }]}>{formatTime(elapsedTime)}</Text>
+          </View>
         </View>
       </View>
 
+      {/* Thin 2px progress bar below top bar */}
       <View style={styles.progressSection}>
-        <View style={styles.progressBar}>
-          <View style={[styles.progressFill, { width: `${Math.min(100, (patches.length / puzzle.clues.length) * 100)}%` }]} />
+        <View style={[styles.progressBar, { backgroundColor: theme.colors.outline }]}>
+          <View style={[styles.progressFill, { width: `${progressPercent}%`, backgroundColor: theme.colors.primary }]} />
         </View>
       </View>
 
+      {/* Clue legend row (always visible) */}
       <View style={styles.chipsRow}>
-        <View style={styles.chip}><Text style={styles.chipText}>Square</Text></View>
-        <View style={styles.chip}><Text style={styles.chipText}>Tall</Text></View>
-        <View style={styles.chip}><Text style={styles.chipText}>Wide</Text></View>
+        <View style={[styles.chip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+          <Text style={[styles.chipText, { color: theme.colors.textSecondary }]}>■ Square</Text>
+        </View>
+        <View style={[styles.chip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+          <Text style={[styles.chipText, { color: theme.colors.textSecondary }]}>▮ Tall</Text>
+        </View>
+        <View style={[styles.chip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]}>
+          <Text style={[styles.chipText, { color: theme.colors.textSecondary }]}>▬ Wide</Text>
+        </View>
       </View>
 
+      {/* Puzzle Board Rendering */}
       <View style={styles.boardWrap}>
         <PuzzleBoard onInvalidPlacement={() => {}} onDragChange={() => {}} />
       </View>
 
+      {/* Action bar */}
       <View style={styles.tools}>
-        <Pressable style={styles.toolBtn} onPress={() => { playSound('click'); undoLastAction(); }}>
-          <Feather name="rotate-ccw" size={20} color={theme.colors.textMuted} />
-        </Pressable>
         <Pressable 
-          style={[styles.toolBtnCenter]} 
+          style={[styles.toolBtn, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]} 
+          onPress={() => { playSound('click'); undoLastAction(); }}
+        >
+          <Feather name="rotate-ccw" size={20} color={theme.colors.textSecondary} />
+        </Pressable>
+        
+        <Pressable 
+          style={[styles.toolBtnCenter, { backgroundColor: theme.colors.lavender, borderColor: theme.colors.primary }]} 
           onPress={() => { 
-            if (isPremium || hintsUsed < (3 + extraHints)) {
+            if (isPremium || remainingHints > 0) {
               playSound('click'); 
               useHint(); 
             } else {
-              // Trigger Ad
               playSound('click');
               setIsPaused(true);
               showRewardedAd(
@@ -198,81 +221,46 @@ export default function ActivePuzzleScreen() {
           }}
         >
           <Animated.View style={[{ transform: [{ scale: pulseScale }] }]}>
-            <Feather 
-              name={!isPremium && hintsUsed >= (3 + extraHints) ? "video" : "help-circle"} 
-              size={24} 
-              color={theme.colors.primary} 
-            />
+            {!isPremium && remainingHints === 0 ? (
+              <Feather name="video" size={24} color={theme.colors.primary} />
+            ) : (
+              <Ionicons name="bulb-outline" size={24} color={theme.colors.primary} />
+            )}
           </Animated.View>
-          <View style={styles.hintBadge}>
+          <View style={[styles.hintBadge, { backgroundColor: theme.colors.tertiary }]}>
             <Text style={styles.hintBadgeText}>
-              {isPremium ? '∞' : Math.max(0, 3 + extraHints - hintsUsed)}
+              {isPremium ? '∞' : remainingHints}
             </Text>
           </View>
         </Pressable>
-        <Pressable style={styles.toolBtn} onPress={() => { playSound('click'); clearBoard(); }}>
-          <Feather name="refresh-cw" size={20} color={theme.colors.textMuted} />
+
+        <Pressable 
+          style={[styles.toolBtn, { backgroundColor: theme.colors.surface, borderColor: theme.colors.outline }]} 
+          onPress={() => { playSound('click'); clearBoard(); }}
+        >
+          <Feather name="refresh-cw" size={20} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
 
-      <View style={styles.bottomCard}>
-        <Text style={styles.bottomCardText}>+25</Text>
-        <Ionicons name="cash" size={16} color={theme.colors.coin} />
+      {/* Coin Incentive Banner */}
+      <View style={[
+        styles.incentiveBanner, 
+        { 
+          backgroundColor: isClean ? 'rgba(239, 159, 39, 0.08)' : theme.colors.surfaceContainer,
+          borderColor: isClean ? theme.colors.coin : theme.colors.outline
+        }
+      ]}>
+        <Ionicons name="sparkles" size={16} color={isClean ? theme.colors.coin : theme.colors.textMuted} />
+        <Text style={[styles.incentiveText, { color: isClean ? theme.colors.coin : theme.colors.textSecondary }]}>
+          {isClean ? 'Solve clean → earn 30 coins' : 'Mistake or hint used · earn 10 coins'}
+        </Text>
+        {isClean && <Text style={styles.hintCounterText}>(hints: {hintsUsed}/0)</Text>}
       </View>
 
-      {/* Win Modal */}
-      <Modal visible={showCompleteOverlay} transparent animationType="fade">
-        <View style={styles.modalBg}>
-          <Confetti active={showCompleteOverlay} />
-          <View style={styles.winCard}>
-            <Text style={styles.winTitle}>Level {puzzle.id} Complete!</Text>
-            
-            <View style={styles.winStars}>
-              {[1, 2, 3].map((s) => (
-                <Ionicons 
-                  key={s} 
-                  name="star" 
-                  size={36} 
-                  color={s <= starsEarned ? theme.colors.coin : theme.colors.surfaceContainer} 
-                />
-              ))}
-            </View>
-
-            <View style={styles.winStats}>
-              <View style={styles.wstCol}>
-                <Text style={styles.wstVal}>{formatTime(elapsedTime)}</Text>
-                <Text style={styles.wstLabel}>Time</Text>
-              </View>
-              <View style={styles.wstCol}>
-                <Text style={styles.wstVal}>{hintsUsed}</Text>
-                <Text style={styles.wstLabel}>Hints</Text>
-              </View>
-              <View style={styles.wstCol}>
-                <Text style={styles.wstVal}>{invalidPlacementsCount}</Text>
-                <Text style={styles.wstLabel}>Mistakes</Text>
-              </View>
-            </View>
-
-            <Pressable style={styles.btnNext} onPress={handleNextLevel}>
-              <Text style={styles.btnNextText}>Next Level</Text>
-            </Pressable>
-            
-            <View style={styles.actRow}>
-              <Pressable style={styles.actBtn} onPress={handleReplay}>
-                <Text style={styles.actBtnText}>Replay</Text>
-              </Pressable>
-              <Pressable style={styles.actBtn} onPress={handleShare}>
-                <Text style={styles.actBtnText}>Share</Text>
-              </Pressable>
-            </View>
-
-            <Pressable style={styles.btnMenu} onPress={handleMenu}>
-              <Text style={styles.btnMenuText}>Back to Menu</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-
+      <HowToPlayModal
+        visible={showHelp}
+        onClose={() => setShowHelp(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -292,36 +280,37 @@ const styles = StyleSheet.create((theme) => ({
   },
   iconBtn: {
     padding: 8,
+    marginLeft: -8,
   },
   headerInfo: {
     alignItems: 'center',
   },
   levelName: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: theme.colors.text,
+    fontFamily: theme.fontFamily.display,
+    fontSize: 16,
+    fontWeight: '900',
   },
   timerBox: {
     padding: 8,
+    marginRight: -8,
   },
   timerText: {
     fontVariant: ['tabular-nums'],
-    fontSize: 15,
-    color: theme.colors.text,
-    fontWeight: '500',
+    fontFamily: theme.fontFamily.body,
+    fontSize: 16,
+    fontWeight: '700',
   },
   progressSection: {
     paddingHorizontal: 18,
     paddingBottom: 10,
   },
   progressBar: {
-    height: 4,
-    backgroundColor: theme.colors.surfaceContainer,
+    height: 2.5, // 2px progress bar spec
     borderRadius: 2,
+    overflow: 'hidden',
   },
   progressFill: {
-    height: 4,
-    backgroundColor: theme.colors.primary,
+    height: '100%',
     borderRadius: 2,
   },
   chipsRow: {
@@ -331,16 +320,15 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: 20,
   },
   chip: {
-    backgroundColor: theme.colors.surface,
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: 20, // pill radius spec
+    borderWidth: 1.5,
   },
   chipText: {
+    fontFamily: theme.fontFamily.body,
     fontSize: 11,
-    color: theme.colors.textMuted,
+    fontWeight: '700',
   },
   boardWrap: {
     flex: 1,
@@ -352,15 +340,13 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: 'center',
     alignItems: 'center',
     gap: 40,
-    paddingVertical: 24,
+    paddingVertical: 20,
   },
   toolBtn: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -368,130 +354,51 @@ const styles = StyleSheet.create((theme) => ({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: theme.colors.lavender,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
   hintBadge: {
     position: 'absolute',
     top: -4,
     right: -4,
-    backgroundColor: theme.colors.tertiary,
     borderRadius: 10,
     width: 20,
     height: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 3,
   },
   hintBadgeText: {
-    color: '#fff',
+    color: '#ffffff',
     fontSize: 10,
-    fontWeight: 'bold',
+    fontWeight: '800',
   },
-  bottomCard: {
+  incentiveBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
-    borderWidth: 1,
-    borderColor: theme.colors.coin,
+    borderWidth: 1.5,
     alignSelf: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    borderRadius: 16,
-  },
-  bottomCardText: {
-    color: theme.colors.coin,
-    fontWeight: 'bold',
-  },
-  modalBg: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  winCard: {
-    backgroundColor: theme.colors.surface,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 24,
-    paddingTop: 32,
-    paddingBottom: 40,
-    alignItems: 'center',
-  },
-  winTitle: {
-    fontSize: 22,
-    fontWeight: '500',
-    color: theme.colors.text,
-    marginBottom: 16,
-  },
-  winStars: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
-  },
-  winStats: {
-    flexDirection: 'row',
-    width: '100%',
-    backgroundColor: theme.colors.surfaceContainer,
-    borderRadius: 16,
-    paddingVertical: 16,
-    marginBottom: 24,
-  },
-  wstCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  wstVal: {
-    fontSize: 18,
-    fontWeight: '500',
-    color: theme.colors.text,
-  },
-  wstLabel: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-    marginTop: 4,
-  },
-  btnNext: {
-    width: '100%',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  btnNextText: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: theme.colors.surface,
-  },
-  actRow: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: 12,
-    marginBottom: 16,
-  },
-  actBtn: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  actBtnText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: theme.colors.text,
-  },
-  btnMenu: {
     paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    marginBottom: 24,
   },
-  btnMenuText: {
-    fontSize: 13,
+  incentiveText: {
+    fontFamily: theme.fontFamily.body,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  hintCounterText: {
+    fontSize: 10,
     color: theme.colors.textMuted,
+    fontFamily: theme.fontFamily.body,
   },
 }));

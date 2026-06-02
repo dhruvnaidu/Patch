@@ -1,12 +1,19 @@
 import React from 'react';
-import { View, Text, Pressable, ScrollView } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, Pressable, ScrollView, Dimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Feather, Ionicons, FontAwesome } from '@expo/vector-icons';
 import { useGameStore } from '../../src/store/useGameStore';
 import ScreenLayout from '../../src/components/ScreenLayout';
+import BouncyPressable from '../../src/components/BouncyPressable';
+import { playSound } from '../../src/utils/soundManager';
+import { triggerHaptic } from '../../src/utils/haptics';
+import { LinearGradient } from 'expo-linear-gradient';
+import * as Haptics from 'expo-haptics';
 
-export default function ProfileTabScreen() {
+const { width } = Dimensions.get('window');
+
+export default function ProfileScreen() {
   const router = useRouter();
   const { theme } = useUnistyles();
   const {
@@ -14,188 +21,388 @@ export default function ProfileTabScreen() {
     currentStreak,
     coins,
     displayName,
-    username
+    username,
+    levelProgress,
+    recentActivity,
+    badges,
+    profile
   } = useGameStore();
 
+  // Dynamic progression metrics
+  const puzzlesSolved = Object.keys(levelProgress || {}).length;
+  const cleanSolvesCount = Object.values(levelProgress || {}).filter(s => s === 3).length;
+
+  const navigateToSettings = async (section?: string) => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+    if (section) {
+      router.push({ pathname: '/settings', params: { section } });
+    } else {
+      router.push('/settings');
+    }
+  };
+
+  const navigateToShop = async () => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+    router.push('/(tabs)/shop');
+  };
+
+  // Solve time calculation helper for Mon-Sun
+  const getWeeklySolveTimes = () => {
+    const times = [0, 0, 0, 0, 0, 0, 0]; // Mon-Sun
+    const today = new Date();
+    const currentDay = today.getDay(); // 0 is Sun, 1 is Mon, etc.
+    const dayOffset = currentDay === 0 ? 6 : currentDay - 1;
+    
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - dayOffset);
+    monday.setHours(0, 0, 0, 0);
+
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    sunday.setHours(23, 59, 59, 999);
+
+    (recentActivity || []).forEach(act => {
+      if (act.timestamp >= monday.getTime() && act.timestamp <= sunday.getTime()) {
+        const actDate = new Date(act.timestamp);
+        let dayIdx = actDate.getDay() - 1; // 0 = Mon, 1 = Tue, ..., -1 = Sun
+        if (dayIdx === -1) dayIdx = 6;
+        if (dayIdx >= 0 && dayIdx < 7) {
+          times[dayIdx] += act.timeSeconds / 60; // convert to minutes
+        }
+      }
+    });
+
+    return { times, currentDayIdx: dayOffset };
+  };
+
+  const { times: weeklyTimes, currentDayIdx } = getWeeklySolveTimes();
+  const maxWeeklyTime = Math.max(...weeklyTimes, 5); // default min scale of 5 mins
+
+  // Badge list configs (first 9 displayed, rest overflowed or shown in 10th slot)
+  const BADGES_CONFIG = [
+    { id: 'first_solve', name: 'First Solve', icon: 'puzzle-piece', isFA: true, color: '#534AB7', desc: 'Solve your first level' },
+    { id: 'streak_7', name: 'Streak 7', icon: 'flame', isFA: false, color: '#D85A30', desc: '7-day daily streak' },
+    { id: 'streak_14', name: 'Streak 14', icon: 'flame', isFA: false, color: '#D85A30', desc: '14-day daily streak' },
+    { id: 'streak_30', name: 'Streak 30', icon: 'flame', isFA: false, color: '#D85A30', desc: '30-day daily streak' },
+    { id: 'clean_10', name: '10 Clean', icon: 'bulb', isFA: false, color: '#5DCAA5', desc: '10 perfect solves' },
+    { id: 'clean_50', name: '50 Clean', icon: 'bulb', isFA: false, color: '#5DCAA5', desc: '50 perfect solves' },
+    { id: 'stars_45', name: '45 Stars', icon: 'star', isFA: false, color: '#EF9F27', desc: '45 stars total' },
+    { id: 'stars_100', name: '100 Stars', icon: 'star', isFA: false, color: '#EF9F27', desc: '100 stars total' },
+    { id: 'beginner_done', name: 'Beg Done', icon: 'checkmark-circle', isFA: false, color: '#534AB7', desc: 'Beginner tier done' },
+    { id: 'weekly_first', name: 'Weekly 1st', icon: 'trophy', isFA: false, color: '#EF9F27', desc: 'Solve first weekly' },
+    { id: 'coins_500', name: '500 Coins', icon: 'wallet', isFA: false, color: '#EF9F27', desc: 'Reach 500 coins' },
+  ];
+
+  // First 9 badges in slots 1-9
+  const displayedBadges = BADGES_CONFIG.slice(0, 9);
+  // Rest of badges are potential overflow
+  const remainingBadges = BADGES_CONFIG.slice(9);
+  const unlockedOverflowBadges = remainingBadges.filter(b => (badges || []).includes(b.id));
+  const overflowCount = unlockedOverflowBadges.length;
+
   return (
-    <ScreenLayout hasTabBar>
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        
-        {/* Header */}
-        <View style={styles.pfHdr}>
-          <Text style={styles.pfTitle}>Profile</Text>
-          <Pressable style={styles.pfSetBtn} onPress={() => router.push('/settings')}>
-            <Feather name="settings" size={15} color={theme.colors.textMuted} />
-          </Pressable>
-        </View>
+    <ScreenLayout hasTabBar style={styles.container}>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <Text style={styles.headerTitle}>Profile</Text>
+        <Pressable 
+          style={styles.settingsBtn} 
+          onPress={() => navigateToSettings()} 
+          hitSlop={15}
+          accessibilityRole="button"
+          accessibilityLabel="Go to settings"
+        >
+          <Ionicons name="settings-outline" size={22} color="#888" />
+        </Pressable>
+      </View>
 
-        {/* Hero */}
-        <View style={styles.pfHero}>
-          <View style={styles.pfAvWrap}>
-            <View style={styles.pfAv}>
-              <Text style={styles.pfAvText}>{displayName.substring(0, 2).toUpperCase()}</Text>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollPadding}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Hero Section */}
+        <View style={styles.hero}>
+          <View style={styles.avatarContainer}>
+            <LinearGradient
+              colors={['#1C1A3A', '#2A2050']}
+              style={styles.avatarInner}
+            >
+              <Text style={styles.avatarInitials}>
+                {profile.avatarInitials || 'DN'}
+              </Text>
+            </LinearGradient>
+            
+            {/* Edit pencil overlay */}
+            <Pressable
+              style={styles.editPencilBtn}
+              onPress={() => navigateToSettings('account')}
+              accessibilityRole="button"
+              accessibilityLabel="Edit profile details"
+            >
+              <Ionicons name="pencil" size={9} color="#EEEDFE" />
+            </Pressable>
+          </View>
+
+          <Text style={styles.displayName}>{displayName || 'Player'}</Text>
+          <Text style={styles.username}>{username || '@player'}</Text>
+          <Text style={styles.joinDate}>Joined {profile.joinDate || 'May 2026'}</Text>
+
+          {/* Coin Badge Row */}
+          <View style={styles.coinRow}>
+            <View style={styles.coinBadge}>
+              <Ionicons name="logo-usd" size={12} color="#EF9F27" style={styles.coinBadgeIcon} />
+              <Text style={styles.coinBadgeText}>{coins} coins</Text>
             </View>
-            <View style={styles.pfAvEdit}>
-              <Feather name="edit-2" size={8} color={theme.colors.surface} />
-            </View>
-          </View>
-          <Text style={styles.pfName}>{displayName}</Text>
-          <Text style={styles.pfHandle}>{username}</Text>
-          <Text style={styles.pfJoin}>Playing since January 2025</Text>
-        </View>
-
-        {/* Coins */}
-        <View style={styles.pfCoinRow}>
-          <View style={styles.coinChip}>
-            <Ionicons name="cash" size={12} color={theme.colors.coin} style={{ marginRight: 2 }} />
-            <Text style={styles.coinN}>{coins} coins</Text>
-          </View>
-          <Pressable style={styles.coinAdd}>
-            <Feather name="plus" size={12} color={theme.colors.coin} />
-          </Pressable>
-        </View>
-
-        {/* Stats Grid */}
-        <View style={styles.pfStats}>
-          <View style={styles.psc}>
-            <Text style={styles.psv}>142</Text>
-            <Text style={styles.psl}>puzzles</Text>
-          </View>
-          <View style={styles.psc}>
-            <Text style={[styles.psv, { color: theme.colors.tertiary }]}>{currentStreak}</Text>
-            <Text style={styles.psl}>streak</Text>
-          </View>
-          <View style={styles.psc}>
-            <Text style={[styles.psv, { color: theme.colors.coin }]}>{totalStars}</Text>
-            <Text style={styles.psl}>stars</Text>
-          </View>
-          <View style={styles.psc}>
-            <Text style={[styles.psv, { color: theme.colors.mintDark }]}>67</Text>
-            <Text style={styles.psl}>clean</Text>
-          </View>
-        </View>
-
-        {/* 7-day Solve Graph */}
-        <View style={styles.sgWrap}>
-          <View style={styles.sgLabelRow}>
-            <Text style={styles.sgLabel}>Solve times this week</Text>
-            <Text style={styles.sgLabelSub}>mins</Text>
-          </View>
-          <View style={styles.sgBars}>
-            <View style={[styles.sgb, { height: '55%' }]} />
-            <View style={[styles.sgb, { height: '70%' }]} />
-            <View style={[styles.sgb, { height: '20%', backgroundColor: theme.colors.outline, borderColor: theme.colors.border }]} />
-            <View style={[styles.sgb, { height: '80%' }]} />
-            <View style={[styles.sgb, { height: '50%' }]} />
-            <View style={[styles.sgb, { height: '65%' }]} />
-            <View style={[styles.sgb, { height: '40%', backgroundColor: theme.colors.secondary, borderColor: theme.colors.secondary }]} />
-          </View>
-          <View style={styles.sgDays}>
-            <Text style={styles.sgd}>Mo</Text>
-            <Text style={styles.sgd}>Tu</Text>
-            <Text style={[styles.sgd, { color: theme.colors.tertiary }]}>We</Text>
-            <Text style={styles.sgd}>Th</Text>
-            <Text style={styles.sgd}>Fr</Text>
-            <Text style={styles.sgd}>Sa</Text>
-            <Text style={[styles.sgd, { color: theme.colors.secondary }]}>Su</Text>
+            <BouncyPressable 
+              style={styles.addCoinsBtn} 
+              onPress={navigateToShop}
+              accessibilityRole="button"
+              accessibilityLabel="Add coins"
+            >
+              <Feather name="plus" size={14} color="#EF9F27" />
+            </BouncyPressable>
           </View>
         </View>
 
-        {/* Badges */}
-        <View style={styles.badgesWrap}>
-          <View style={styles.badgesLabelRow}>
-            <Text style={styles.badgesLabel}>Badges</Text>
-            <Text style={styles.badgesAll}>see all</Text>
+        {/* 4-Stat Tactile Box Grid */}
+        <View style={styles.statsGrid}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{puzzlesSolved}</Text>
+            <Text style={styles.statLabel}>solved</Text>
           </View>
-          <View style={styles.badgesGrid}>
-            <View style={[styles.bdg, styles.bdgE]}>
-              <Ionicons name="flame" size={13} color={theme.colors.primary} />
-              <Text style={[styles.bdgLbl, { color: theme.colors.primary }]}>14 streak</Text>
-            </View>
-            <View style={[styles.bdg, styles.bdgGold]}>
-              <Ionicons name="star" size={13} color={theme.colors.coin} />
-              <Text style={[styles.bdgLbl, { color: theme.colors.coin }]}>45 stars</Text>
-            </View>
-            <View style={[styles.bdg, styles.bdgTeal]}>
-              <Ionicons name="bulb" size={13} color={theme.colors.mintDark} />
-              <Text style={[styles.bdgLbl, { color: theme.colors.mintDark }]}>no hints</Text>
-            </View>
-            <View style={[styles.bdg, styles.bdgE]}>
-              <Ionicons name="extension-puzzle" size={13} color={theme.colors.primary} />
-              <Text style={[styles.bdgLbl, { color: theme.colors.primary }]}>100 plays</Text>
-            </View>
-            <View style={styles.bdg}>
-              <Ionicons name="trophy-outline" size={13} color={theme.colors.textMuted} />
-              <Text style={styles.bdgLbl}>locked</Text>
-            </View>
-            <View style={styles.bdg}>
-              <Ionicons name="ribbon-outline" size={13} color={theme.colors.textMuted} />
-              <Text style={styles.bdgLbl}>locked</Text>
-            </View>
-            <View style={styles.bdg}>
-              <Ionicons name="shield-outline" size={13} color={theme.colors.textMuted} />
-              <Text style={styles.bdgLbl}>locked</Text>
-            </View>
-            <View style={styles.bdg}>
-              <Ionicons name="rocket-outline" size={13} color={theme.colors.textMuted} />
-              <Text style={styles.bdgLbl}>locked</Text>
-            </View>
-            <View style={styles.bdg}>
-              <Ionicons name="medal-outline" size={13} color={theme.colors.textMuted} />
-              <Text style={styles.bdgLbl}>locked</Text>
-            </View>
-            <View style={[styles.bdg, { backgroundColor: theme.colors.background, borderStyle: 'dashed', borderColor: theme.colors.outline }]}>
-              <Feather name="more-horizontal" size={13} color={theme.colors.textMuted} />
-              <Text style={[styles.bdgLbl, { color: theme.colors.textMuted }]}>+6</Text>
-            </View>
+
+          <View style={styles.statCard}>
+            <Text style={[styles.statValue, { color: '#D85A30' }]}>{currentStreak}</Text>
+            <Text style={styles.statLabel}>streak</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Text style={[styles.statValue, { color: '#EF9F27' }]}>{totalStars}</Text>
+            <Text style={styles.statLabel}>stars</Text>
+          </View>
+
+          <View style={styles.statCard}>
+            <Text style={[styles.statValue, { color: '#5DCAA5' }]}>{cleanSolvesCount}</Text>
+            <Text style={styles.statLabel}>clean solves</Text>
+          </View>
+        </View>
+
+        {/* Solve Time Weekly Chart */}
+        <View style={styles.sectionCard}>
+          <View style={styles.chartHeader}>
+            <Text style={styles.chartTitle}>Solve times this week</Text>
+            <Text style={styles.chartMins}>mins</Text>
+          </View>
+
+          <View style={styles.chartBarsContainer}>
+            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day, idx) => {
+              const isToday = idx === currentDayIdx;
+              const isDone = weeklyTimes[idx] > 0;
+              const isMissed = !isDone && idx < currentDayIdx;
+              const isFuture = idx > currentDayIdx;
+              const heightPct = (weeklyTimes[idx] / maxWeeklyTime) * 100;
+
+              let barBg = '#1E1E1E';
+              let barBorder = '#2A2A2A';
+              if (isToday) {
+                barBg = '#7F77DD';
+                barBorder = '#AFA9EC';
+              } else if (isDone) {
+                barBg = '#1C1A3A';
+                barBorder = '#534AB7';
+              }
+
+              let labelColor = '#666';
+              if (isToday) {
+                labelColor = '#7F77DD';
+              } else if (isMissed) {
+                labelColor = '#D85A30';
+              } else if (isFuture) {
+                labelColor = '#333';
+              }
+
+              return (
+                <View key={day} style={styles.barCol}>
+                  <View style={styles.barTrack}>
+                    <View
+                      style={[
+                        styles.barFill,
+                        {
+                          height: `${Math.max(5, heightPct)}%`,
+                          backgroundColor: barBg,
+                          borderColor: barBorder,
+                          borderWidth: isToday || isDone ? 1 : 0,
+                        }
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.barLabel, { color: labelColor }]}>{day}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        {/* Badges Section */}
+        <View style={styles.sectionCard}>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionCardTitle}>Badges</Text>
+            <Text style={styles.sectionCardLink}>see all</Text>
+          </View>
+
+          <View style={styles.badgeGrid}>
+            {/* Render first 9 slots */}
+            {displayedBadges.map((badgeItem) => {
+              const isUnlocked = (badges || []).includes(badgeItem.id);
+              return (
+                <View
+                  key={badgeItem.id}
+                  style={[
+                    styles.badgeSlot,
+                    isUnlocked
+                      ? {
+                          backgroundColor: badgeItem.color + '10',
+                          borderColor: badgeItem.color,
+                          borderWidth: 1.5,
+                        }
+                      : styles.badgeSlotLocked
+                  ]}
+                >
+                  {badgeItem.isFA ? (
+                    <FontAwesome
+                      name={badgeItem.icon as any}
+                      size={18}
+                      color={isUnlocked ? badgeItem.color : '#444'}
+                    />
+                  ) : (
+                    <Ionicons
+                      name={badgeItem.icon as any}
+                      size={18}
+                      color={isUnlocked ? badgeItem.color : '#444'}
+                    />
+                  )}
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.badgeSlotName,
+                      { color: isUnlocked ? '#F5F3EE' : '#444' }
+                    ]}
+                  >
+                    {badgeItem.name}
+                  </Text>
+                </View>
+              );
+            })}
+
+            {/* Slot 10: Overflow if overflowCount > 0, otherwise standard 10th badge */}
+            {overflowCount > 0 ? (
+              <View style={[styles.badgeSlot, styles.badgeSlotOverflow]}>
+                <Ionicons name="ellipsis-horizontal" size={16} color="#888" />
+                <Text style={styles.badgeSlotNameOverflow}>+{overflowCount}</Text>
+              </View>
+            ) : (
+              (() => {
+                const b10 = remainingBadges[0];
+                const isUnlocked = (badges || []).includes(b10.id);
+                return (
+                  <View
+                    style={[
+                      styles.badgeSlot,
+                      isUnlocked
+                        ? {
+                            backgroundColor: b10.color + '10',
+                            borderColor: b10.color,
+                            borderWidth: 1.5,
+                          }
+                        : styles.badgeSlotLocked
+                    ]}
+                  >
+                    <Ionicons
+                      name={b10.icon as any}
+                      size={18}
+                      color={isUnlocked ? b10.color : '#444'}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.badgeSlotName,
+                        { color: isUnlocked ? '#F5F3EE' : '#444' }
+                      ]}
+                    >
+                      {b10.name}
+                    </Text>
+                  </View>
+                );
+              })()
+            )}
           </View>
         </View>
 
         {/* Recent Activity */}
-        <View style={styles.actWrap}>
-          <Text style={styles.actLabel}>Recent activity</Text>
-          <View style={styles.actList}>
-            <View style={[styles.actRow, { borderTopLeftRadius: 12, borderTopRightRadius: 12 }]}>
-              <View style={[styles.actIc, { backgroundColor: theme.colors.lavender }]}>
-                <Feather name="sun" size={12} color={theme.colors.secondary} />
-              </View>
-              <View style={styles.actBody}>
-                <Text style={styles.actName}>Daily · Sunday</Text>
-                <Text style={styles.actSub}>Medium 5×5</Text>
-              </View>
-              <View style={styles.actRight}>
-                <Text style={styles.actStars}>★★★</Text>
-                <Text style={styles.actTime}>2:14</Text>
-              </View>
-            </View>
+        <View style={styles.sectionCard}>
+          <Text style={styles.activityLabel}>Recent activity</Text>
+          <View style={styles.activityFeedList}>
+            {(recentActivity || []).slice(0, 3).map((act, index) => {
+              let iconColor = '#534AB7';
+              let iconBg = 'rgba(83, 74, 183, 0.15)';
+              let typeIcon = 'grid-outline';
 
-            <View style={styles.actRow}>
-              <View style={[styles.actIc, { backgroundColor: theme.colors.mint }]}>
-                <Feather name="grid" size={12} color={theme.colors.mintDark} />
-              </View>
-              <View style={styles.actBody}>
-                <Text style={styles.actName}>Level 15 · Beginner</Text>
-                <Text style={styles.actSub}>Easy 4×4</Text>
-              </View>
-              <View style={styles.actRight}>
-                <Text style={styles.actStars}>★★★</Text>
-                <Text style={styles.actTime}>1:47</Text>
-              </View>
-            </View>
+              if (act.type === 'daily') {
+                iconColor = '#7F77DD';
+                iconBg = 'rgba(127, 119, 221, 0.15)';
+                typeIcon = 'calendar-outline';
+              } else if (act.type === 'weekly') {
+                iconColor = '#EF9F27';
+                iconBg = 'rgba(239, 159, 39, 0.15)';
+                typeIcon = 'trophy-outline';
+              }
 
-            <View style={[styles.actRow, { borderBottomWidth: 0, borderBottomLeftRadius: 12, borderBottomRightRadius: 12 }]}>
-              <View style={[styles.actIc, { backgroundColor: 'rgba(239, 159, 39, 0.1)' }]}>
-                <Feather name="award" size={12} color={theme.colors.coin} />
-              </View>
-              <View style={styles.actBody}>
-                <Text style={styles.actName}>Weekly · Puzzle 3</Text>
-                <Text style={styles.actSub}>Hard 7×7</Text>
-              </View>
-              <View style={styles.actRight}>
-                <Text style={[styles.actStars, { color: theme.colors.textMuted }]}>★★☆</Text>
-                <Text style={styles.actTime}>4:02</Text>
-              </View>
-            </View>
+              const formattedTime = act.timeSeconds > 60
+                ? `${Math.floor(act.timeSeconds / 60)}:${String(act.timeSeconds % 60).padStart(2, '0')}`
+                : `${act.timeSeconds}s`;
+
+              return (
+                <View
+                  key={act.id}
+                  style={[
+                    styles.activityRow,
+                    index === 2 && { borderBottomWidth: 0, paddingBottom: 0 }
+                  ]}
+                >
+                  <View style={[styles.activityIconWrapper, { backgroundColor: iconBg }]}>
+                    <Ionicons name={typeIcon as any} size={14} color={iconColor} />
+                  </View>
+                  
+                  <View style={styles.activityBody}>
+                    <Text style={styles.activityTitleText}>{act.name}</Text>
+                    <Text style={styles.activitySubText}>
+                      {act.type === 'level' ? `${act.difficulty} grid` : act.difficulty}
+                    </Text>
+                  </View>
+
+                  <View style={styles.activityRight}>
+                    <View style={styles.activityStars}>
+                      {Array.from({ length: 3 }).map((_, s) => (
+                        <Ionicons
+                          key={s}
+                          name="star"
+                          size={9}
+                          color={s < act.stars ? '#EF9F27' : '#1E1E1E'}
+                        />
+                      ))}
+                    </View>
+                    <Text style={styles.activityTimeText}>{formattedTime}</Text>
+                  </View>
+                </View>
+              );
+            })}
+
+            {(!recentActivity || recentActivity.length === 0) && (
+              <Text style={styles.emptyActivityText}>No recent activity yet. Play a level!</Text>
+            )}
           </View>
         </View>
 
@@ -206,290 +413,309 @@ export default function ProfileTabScreen() {
 
 const styles = StyleSheet.create((theme) => ({
   container: {
-    paddingVertical: 12,
-    gap: 16,
+    flex: 1,
+    backgroundColor: '#0D0D0D', // Fixed background matching spec
   },
-  pfHdr: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingTop: 4,
+    paddingTop: 12,
+    paddingBottom: 8,
   },
-  pfTitle: {
-    fontSize: 18,
-    fontWeight: '500',
-    color: theme.colors.text,
+  headerTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 16,
+    color: '#F5F3EE',
   },
-  pfSetBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: theme.colors.lavender,
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
-    alignItems: 'center',
-    justifyContent: 'center',
+  settingsBtn: {
+    padding: 8,
+    marginRight: -8,
   },
-  pfHero: {
+  scroll: {
+    flex: 1,
+  },
+  scrollPadding: {
+    paddingBottom: 40,
+  },
+  hero: {
     alignItems: 'center',
     paddingHorizontal: 18,
-    paddingVertical: 2,
+    paddingTop: 16,
+    paddingBottom: 12,
   },
-  pfAvWrap: {
+  avatarContainer: {
     position: 'relative',
-    marginBottom: 4,
-  },
-  pfAv: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: theme.colors.lavender,
     borderWidth: 2,
-    borderColor: theme.colors.primary,
+    borderColor: '#534AB7',
+    padding: 2,
+    marginBottom: 8,
+  },
+  avatarInner: {
+    flex: 1,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pfAvText: {
-    fontSize: 16,
-    fontWeight: '500',
-    color: theme.colors.primary,
+  avatarInitials: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 20,
+    color: '#AFA9EC',
   },
-  pfAvEdit: {
+  editPencilBtn: {
     position: 'absolute',
-    bottom: -1,
-    right: -1,
+    bottom: -2,
+    right: -2,
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: theme.colors.primary,
-    borderWidth: 1.5,
-    borderColor: theme.colors.background,
+    backgroundColor: '#534AB7',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#0D0D0D',
   },
-  pfName: {
+  displayName: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 16,
-    fontWeight: '500',
-    color: theme.colors.text,
-    letterSpacing: -0.3,
+    color: '#F5F3EE',
   },
-  pfHandle: {
+  username: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 11,
-    color: theme.colors.textMuted,
+    color: '#444',
     marginTop: 1,
   },
-  pfJoin: {
-    fontSize: 9,
-    color: theme.colors.textMuted,
+  joinDate: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 10,
+    color: '#333',
     marginTop: 2,
   },
-  pfCoinRow: {
+  coinRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     gap: 6,
-    marginBottom: 4,
+    marginTop: 10,
   },
-  coinChip: {
+  coinBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
+    borderWidth: 1.5,
     borderRadius: 20,
     paddingVertical: 4,
     paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 159, 39, 0.3)',
   },
-  coinN: {
+  coinBadgeIcon: {
+    marginRight: 4,
+  },
+  coinBadgeText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 12,
-    fontWeight: '500',
-    color: theme.colors.coin,
+    color: '#EF9F27',
   },
-  coinAdd: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(239, 159, 39, 0.3)',
+  addCoinsBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pfStats: {
+  statsGrid: {
     flexDirection: 'row',
     gap: 6,
-    marginHorizontal: 18,
-    marginBottom: 4,
+    paddingHorizontal: 18,
+    marginBottom: 14,
   },
-  psc: {
+  statCard: {
     flex: 1,
-    backgroundColor: theme.colors.surfaceContainer,
+    backgroundColor: '#141414',
+    borderColor: '#1E1E1E',
+    borderWidth: 1,
     borderRadius: 12,
-    paddingVertical: 6,
+    padding: 8,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
   },
-  psv: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: theme.colors.text,
+  statValue: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 16,
+    color: '#F5F3EE',
   },
-  psl: {
+  statLabel: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 8,
-    color: theme.colors.textMuted,
-    marginTop: 2,
+    color: '#666',
+    marginTop: 1,
   },
-  sgWrap: {
+  sectionCard: {
+    backgroundColor: '#141414',
+    borderColor: '#1E1E1E',
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
     marginHorizontal: 18,
-    marginBottom: 4,
+    marginBottom: 14,
   },
-  sgLabelRow: {
+  chartHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 3,
+    marginBottom: 12,
   },
-  sgLabel: {
+  chartTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 11,
-    fontWeight: '500',
-    color: theme.colors.textMuted,
+    color: '#555',
   },
-  sgLabelSub: {
-    fontSize: 8,
-    color: theme.colors.textMuted,
-  },
-  sgBars: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 3,
-    height: 32,
-  },
-  sgb: {
-    flex: 1,
-    borderRadius: 2,
-    borderWidth: 1,
-    minHeight: 4,
-    backgroundColor: theme.colors.lavender,
-    borderColor: theme.colors.primary,
-  },
-  sgDays: {
-    flexDirection: 'row',
-    gap: 3,
-    marginTop: 2,
-  },
-  sgd: {
-    flex: 1,
-    fontSize: 8,
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-  },
-  badgesWrap: {
-    marginHorizontal: 18,
-    marginBottom: 4,
-  },
-  badgesLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 3,
-  },
-  badgesLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: theme.colors.textMuted,
-  },
-  badgesAll: {
+  chartMins: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 10,
-    color: theme.colors.primary,
+    color: '#333',
   },
-  badgesGrid: {
+  chartBarsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    height: 60,
+  },
+  barCol: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  barTrack: {
+    width: 8,
+    height: 46,
+    backgroundColor: '#0D0D0D',
+    borderRadius: 4,
+    justifyContent: 'flex-end',
+  },
+  barFill: {
+    width: '100%',
+    borderRadius: 4,
+  },
+  barLabel: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 8,
+    marginTop: 4,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  sectionCardTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 11,
+    color: '#555',
+  },
+  sectionCardLink: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 10,
+    color: '#534AB7',
+  },
+  badgeGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 5,
+    gap: 6,
+    justifyContent: 'space-between',
   },
-  bdg: {
-    width: '18%', // 5 items per row
+  badgeSlot: {
+    width: '18%',
     aspectRatio: 1,
-    borderRadius: 10,
-    backgroundColor: theme.colors.surfaceContainer,
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    padding: 4,
   },
-  bdgE: {
-    backgroundColor: theme.colors.lavender,
-    borderColor: theme.colors.primary,
+  badgeSlotLocked: {
+    backgroundColor: '#141414',
+    borderColor: '#1E1E1E',
+    borderWidth: 1,
   },
-  bdgGold: {
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
-    borderColor: 'rgba(239, 159, 39, 0.3)',
+  badgeSlotOverflow: {
+    borderWidth: 1.5,
+    borderColor: '#2A2A2A',
+    borderStyle: 'dashed',
+    backgroundColor: 'transparent',
   },
-  bdgTeal: {
-    backgroundColor: theme.colors.mint,
-    borderColor: theme.colors.mintDark,
+  badgeSlotName: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 6,
+    marginTop: 2,
+    textAlign: 'center',
   },
-  bdgLbl: {
-    fontSize: 7,
-    color: theme.colors.textMuted,
+  badgeSlotNameOverflow: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 8,
+    color: '#888',
+    marginTop: 2,
   },
-  actWrap: {
-    marginHorizontal: 18,
-    marginBottom: 2,
-  },
-  actLabel: {
+  activityLabel: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 11,
-    fontWeight: '500',
-    color: theme.colors.textMuted,
-    marginBottom: 3,
+    color: '#555',
+    marginBottom: 10,
   },
-  actList: {
+  activityFeedList: {
     flexDirection: 'column',
     gap: 1,
   },
-  actRow: {
+  activityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    backgroundColor: theme.colors.surfaceContainer,
+    paddingVertical: 9,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.outline,
+    borderBottomColor: '#1A1A1A',
   },
-  actIc: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
+  activityIconWrapper: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 10,
   },
-  actBody: {
+  activityBody: {
     flex: 1,
   },
-  actName: {
+  activityTitleText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 11,
-    color: theme.colors.text,
+    color: '#F5F3EE',
   },
-  actSub: {
+  activitySubText: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 9,
-    color: theme.colors.textMuted,
-    marginTop: 1,
+    color: '#444',
   },
-  actRight: {
+  activityRight: {
     alignItems: 'flex-end',
+    gap: 2,
   },
-  actStars: {
-    fontSize: 10,
-    color: theme.colors.coin,
+  activityStars: {
+    flexDirection: 'row',
+    gap: 1,
   },
-  actTime: {
+  activityTimeText: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 9,
-    color: theme.colors.textMuted,
-    marginTop: 1,
+    color: '#333',
+  },
+  emptyActivityText: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 10,
+    color: '#444',
+    textAlign: 'center',
+    paddingVertical: 10,
   },
 }));

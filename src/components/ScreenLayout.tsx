@@ -8,14 +8,15 @@ interface ScreenLayoutProps {
   children: React.ReactNode;
   title?: string;
   hasTabBar?: boolean;
+  style?: any;
 }
 
-export default function ScreenLayout({ children, title, hasTabBar = false }: ScreenLayoutProps) {
+export default function ScreenLayout({ children, title, hasTabBar = false, style }: ScreenLayoutProps) {
   const insets = useSafeAreaInsets();
   const { theme } = useUnistyles();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, style]}>
       <FabricBackground />
       <View 
         style={[

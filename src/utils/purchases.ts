@@ -35,3 +35,19 @@ export const purchasePackage = async (pack: any) => {
     return { success: false, error: e };
   }
 };
+
+export const purchaseProductById = async (productId: string) => {
+  try {
+    const products = await Purchases.getProducts([productId]);
+    if (products && products.length > 0) {
+      const { customerInfo } = await Purchases.purchaseStoreProduct(products[0]);
+      return { success: true, customerInfo };
+    }
+    return { success: false, error: new Error('Product not found') };
+  } catch (e: any) {
+    if (!e.userCancelled) {
+      console.error('Error purchasing product', e);
+    }
+    return { success: false, error: e };
+  }
+};

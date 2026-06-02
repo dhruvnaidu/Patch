@@ -7,6 +7,7 @@ export interface ThemeColors {
   surface: string;
   surfaceContainer: string;
   surfaceContainerLow: string;
+  surfaceRaised: string;
   primary: string;
   secondary: string;
   tertiary: string;
@@ -22,6 +23,7 @@ export interface ThemeColors {
   coin: string;
   text: string;
   textMuted: string;
+  textSecondary: string;
 }
 
 export interface ThemeGradients {
@@ -29,6 +31,12 @@ export interface ThemeGradients {
   mint: [string, string];
   lavender: [string, string];
   coral: [string, string];
+}
+
+export interface PatchTheme {
+  fill: string;
+  border: string;
+  text: string;
 }
 
 export const PALETTES_CONFIG: Record<
@@ -46,6 +54,7 @@ export const PALETTES_CONFIG: Record<
       surface: '#ffffff',
       surfaceContainer: '#F7F2F0',
       surfaceContainerLow: '#EDE8E8',
+      surfaceRaised: '#EDE8E8',
       primary: '#534AB7',
       secondary: '#7F77DD',
       tertiary: '#D85A30',
@@ -60,13 +69,15 @@ export const PALETTES_CONFIG: Record<
       sunnyYellow: '#EF9F27',
       coin: '#EF9F27',
       text: '#3B1A1A',
-      textMuted: '#AAAAAA',
+      textMuted: '#444444',
+      textSecondary: '#888888',
     },
     dark: {
       background: '#0D0D0D',
       surface: '#141414',
       surfaceContainer: '#1A1A1A',
       surfaceContainerLow: '#0D0D0D',
+      surfaceRaised: '#1A1A1A',
       primary: '#534AB7',
       secondary: '#7F77DD',
       tertiary: '#D85A30',
@@ -81,7 +92,8 @@ export const PALETTES_CONFIG: Record<
       sunnyYellow: '#EF9F27',
       coin: '#EF9F27',
       text: '#F5F3EE',
-      textMuted: '#555555',
+      textMuted: '#444444',
+      textSecondary: '#888888',
     },
     gradients: {
       light: {
@@ -108,6 +120,7 @@ export const PALETTES_CONFIG: Record<
       surface: '#ffffff',
       surfaceContainer: '#FCEBE6',
       surfaceContainerLow: '#EED9D0',
+      surfaceRaised: '#EED9D0',
       primary: '#E07A5F',
       secondary: '#F4A261',
       tertiary: '#E9C46A',
@@ -123,12 +136,14 @@ export const PALETTES_CONFIG: Record<
       coin: '#E9C46A',
       text: '#3D2018',
       textMuted: '#967A73',
+      textSecondary: '#967A73',
     },
     dark: {
       background: '#2F1C18',
       surface: '#3F2722',
       surfaceContainer: '#543630',
       surfaceContainerLow: '#20110F',
+      surfaceRaised: '#543630',
       primary: '#F4A261',
       secondary: '#E07A5F',
       tertiary: '#E9C46A',
@@ -144,6 +159,7 @@ export const PALETTES_CONFIG: Record<
       coin: '#E9C46A',
       text: '#FDF6F0',
       textMuted: '#B89B95',
+      textSecondary: '#B89B95',
     },
     gradients: {
       light: {
@@ -170,6 +186,7 @@ export const PALETTES_CONFIG: Record<
       surface: '#ffffff',
       surfaceContainer: '#E2E8F0',
       surfaceContainerLow: '#CBD5E1',
+      surfaceRaised: '#CBD5E1',
       primary: '#1A365D',
       secondary: '#3182CE',
       tertiary: '#9F7AEA',
@@ -185,12 +202,14 @@ export const PALETTES_CONFIG: Record<
       coin: '#ECC94B',
       text: '#0F172A',
       textMuted: '#718096',
+      textSecondary: '#718096',
     },
     dark: {
       background: '#0B132B',
       surface: '#1C2541',
       surfaceContainer: '#3A506B',
       surfaceContainerLow: '#070D1F',
+      surfaceRaised: '#3A506B',
       primary: '#5BC0BE',
       secondary: '#3A506B',
       tertiary: '#6FFFE9',
@@ -206,6 +225,7 @@ export const PALETTES_CONFIG: Record<
       coin: '#FBBF24',
       text: '#F8FAFC',
       textMuted: '#8D99AE',
+      textSecondary: '#8D99AE',
     },
     gradients: {
       light: {
@@ -232,6 +252,7 @@ export const PALETTES_CONFIG: Record<
       surface: '#ffffff',
       surfaceContainer: '#FFE4E1',
       surfaceContainerLow: '#FCD8DC',
+      surfaceRaised: '#FCD8DC',
       primary: '#FF6B8B',
       secondary: '#FF8E53',
       tertiary: '#D5BAFF',
@@ -247,12 +268,14 @@ export const PALETTES_CONFIG: Record<
       coin: '#FFB900',
       text: '#4D0F28',
       textMuted: '#A37081',
+      textSecondary: '#A37081',
     },
     dark: {
       background: '#2B0E17',
       surface: '#3F1624',
       surfaceContainer: '#542031',
       surfaceContainerLow: '#1A060C',
+      surfaceRaised: '#542031',
       primary: '#FF8E8B',
       secondary: '#FF6B8B',
       tertiary: '#D5BAFF',
@@ -268,6 +291,7 @@ export const PALETTES_CONFIG: Record<
       coin: '#FBBF24',
       text: '#FFF0F5',
       textMuted: '#C29EA8',
+      textSecondary: '#C29EA8',
     },
     gradients: {
       light: {
@@ -294,6 +318,7 @@ export const PALETTES_CONFIG: Record<
       surface: '#ffffff',
       surfaceContainer: '#C8E6C9',
       surfaceContainerLow: '#A5D6A7',
+      surfaceRaised: '#A5D6A7',
       primary: '#2E7D32',
       secondary: '#81C784',
       tertiary: '#FBBF24',
@@ -309,12 +334,14 @@ export const PALETTES_CONFIG: Record<
       coin: '#FBBF24',
       text: '#0D2C11',
       textMuted: '#607D8B',
+      textSecondary: '#607D8B',
     },
     dark: {
       background: '#0D1F11',
       surface: '#1A3322',
       surfaceContainer: '#2E543A',
       surfaceContainerLow: '#071009',
+      surfaceRaised: '#2E543A',
       primary: '#81C784',
       secondary: '#2E7D32',
       tertiary: '#FBBF24',
@@ -330,6 +357,7 @@ export const PALETTES_CONFIG: Record<
       coin: '#FBBF24',
       text: '#E8F5E9',
       textMuted: '#84A18F',
+      textSecondary: '#84A18F',
     },
     gradients: {
       light: {
@@ -362,7 +390,7 @@ const baseThemeUtils = {
     full: 9999,
   },
   fontFamily: {
-    display: 'Nunito_900Black',
+    display: 'Nunito_700Bold',
     body: 'Nunito_600SemiBold',
   },
   stitchedBorder: (outlineColor: string) => ({
@@ -393,12 +421,45 @@ const baseThemeUtils = {
 // Map each palette config into a Unistyles theme
 const buildTheme = (palette: keyof typeof PALETTES_CONFIG, mode: 'light' | 'dark') => {
   const config = PALETTES_CONFIG[palette];
+
+  // Custom patch themes for Default dark and light
+  let patchThemes: PatchTheme[] = [];
+  if (palette === 'Default') {
+    if (mode === 'dark') {
+      patchThemes = [
+        { fill: '#1C1A3A', border: '#534AB7', text: '#AFA9EC' }, // Purple
+        { fill: '#091912', border: '#0F6E56', text: '#5DCAA5' }, // Teal
+        { fill: '#1E0D08', border: '#993C1D', text: '#F0997B' }, // Coral
+        { fill: '#1A1000', border: '#854F0B', text: '#EF9F27' }, // Amber
+        { fill: '#1E0918', border: '#993556', text: '#ED93B1' }, // Pink
+      ];
+    } else {
+      patchThemes = [
+        { fill: '#EDE8FC', border: '#534AB7', text: '#3C2A8A' }, // Purple
+        { fill: '#DFF5EE', border: '#0F6E56', text: '#0A5C42' }, // Teal
+        { fill: '#FFF3E8', border: '#993C1D', text: '#D85A30' }, // Coral
+        { fill: '#FFF9C4', border: '#854F0B', text: '#EF9F27' }, // Amber
+        { fill: '#FCEBEB', border: '#993556', text: '#FF6B8B' }, // Pink
+      ];
+    }
+  } else {
+    // Generate default patch themes based on the theme's patchColors
+    const colors = config.patchColors[mode];
+    patchThemes = colors.map((col, idx) => {
+      // Pick a border color (if 8 colors, pick opposite half; else use primary)
+      const borderCol = colors[(idx + 4) % colors.length] || config[mode].primary;
+      const textCol = mode === 'dark' ? '#FFFFFF' : '#000000';
+      return { fill: col, border: borderCol, text: textCol };
+    });
+  }
+
   return {
     name: `${palette.toLowerCase()}${mode === 'dark' ? 'Dark' : 'Light'}`,
     isDark: mode === 'dark',
     colors: config[mode],
     gradients: config.gradients[mode],
     patchColors: config.patchColors[mode],
+    patchThemes,
     ...baseThemeUtils,
   };
 };
@@ -449,6 +510,7 @@ export function useTheme() {
     colors: theme.colors,
     gradients: theme.gradients,
     patchColors: theme.patchColors,
+    patchThemes: theme.patchThemes,
     borderRadius: theme.borderRadius,
     fontFamily: theme.fontFamily,
     stitchedBorder: theme.stitchedBorder(theme.colors.outline),

@@ -31,3 +31,11 @@ export const logSubscriptionPurchase = async (tier: string) => {
     tier: tier,
   });
 };
+
+export const logException = async (message: string, fatal = false) => {
+  if (isWeb) return;
+  await analytics().logEvent('app_exception', {
+    description: message,
+    fatal: fatal ? 1 : 0
+  });
+};

@@ -1,170 +1,457 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable } from 'react-native';
+import { View, Text, ScrollView, Pressable, Alert, Dimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons, FontAwesome } from '@expo/vector-icons';
 import { useGameStore } from '../../src/store/useGameStore';
 import ScreenLayout from '../../src/components/ScreenLayout';
+import BouncyPressable from '../../src/components/BouncyPressable';
 import { playSound } from '../../src/utils/soundManager';
+import { triggerHaptic, triggerNotificationHaptic } from '../../src/utils/haptics';
+import { purchaseProductById } from '../../src/utils/purchases';
+import * as Haptics from 'expo-haptics';
+import {
+  THEME_FOREST,
+  THEME_TERRA,
+  THEME_MIDNIGHT,
+  THEME_CHERRY,
+  BUNDLE_STARTER_PACK,
+  BUNDLE_GRANDMASTER_CACHE
+} from '../../src/config/products';
+
+const { width } = Dimensions.get('window');
+
+// Helper to split array into pairs
+const chunkArray = <T,>(arr: T[], size: number): T[][] => {
+  const chunks: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+};
 
 export default function ShopScreen() {
   const { theme } = useUnistyles();
-  const { coins = 320, spendCoins, hints, addHints } = useGameStore() as any; 
-  // Store might not have coins yet, using default/mock
-  const currentCoins = coins || 320;
-  
-  const [activeTab, setActiveTab] = useState('Power-ups');
+  const {
+    coins,
+    hintPack,
+    streakFreezes,
+    purchasedPalettes,
+    equippedPalette,
+    spendCoins,
+    addHints,
+    addCoins,
+    addStreakFreeze,
+    equipPalette
+  } = useGameStore();
 
-  const buyHints = async (amount: number, cost: number) => {
-    if (currentCoins >= cost) {
-      await playSound('unlock');
-      if (spendCoins) spendCoins(cost);
-      if (addHints) addHints(amount);
-      alert(`Bought ${amount} hints!`);
+  const [activeTab, setActiveTab] = useState<'Power-ups' | 'Themes' | 'Bundles'>('Power-ups');
+
+  // Insufficient coins handler (redirect to Bundles)
+  const handleInsufficientCoins = () => {
+    playSound('rejection');
+    triggerNotificationHaptic(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert(
+      'Not Enough Coins',
+      'You need more coins to make this purchase. Would you like to get a coin bundle?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Get Coins',
+          onPress: () => {
+            triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+            setActiveTab('Bundles');
+          }
+        }
+      ]
+    );
+  };
+
+  // Buy hints with coins
+  const handleBuyHints = async (amount: number, cost: number) => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+
+    if (coins >= cost) {
+      const success = spendCoins(cost);
+      if (success) {
+        addHints(amount);
+        await playSound('unlock');
+        await triggerNotificationHaptic(Haptics.NotificationFeedbackType.Success);
+        Alert.alert('Purchase Successful!', `You bought ${amount} hints.`);
+      }
     } else {
-      await playSound('rejection');
-      alert("Not enough coins.");
+      handleInsufficientCoins();
+    }
+  };
+
+  // Buy streak freeze with coins
+  const handleBuyStreakFreeze = async (amount: number, cost: number) => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+
+    if (coins >= cost) {
+      const success = spendCoins(cost);
+      if (success) {
+        addStreakFreeze(amount);
+        await playSound('unlock');
+        await triggerNotificationHaptic(Haptics.NotificationFeedbackType.Success);
+        Alert.alert('Purchase Successful!', `You bought ${amount} streak freeze(s).`);
+      }
+    } else {
+      handleInsufficientCoins();
+    }
+  };
+
+  // Equip a theme
+  const handleEquipTheme = async (themeName: string) => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+    equipPalette(themeName);
+    Alert.alert('Theme Changed', `"${themeName}" theme has been equipped!`);
+  };
+
+  // Purchase theme via RevenueCat
+  const handlePurchaseTheme = async (themeName: string, productId: string) => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+
+    const result = await purchaseProductById(productId);
+    if (result.success) {
+      useGameStore.setState((s) => ({
+        purchasedPalettes: [...s.purchasedPalettes, themeName],
+        equippedPalette: themeName
+      }));
+      await playSound('unlock');
+      await triggerNotificationHaptic(Haptics.NotificationFeedbackType.Success);
+      Alert.alert('Purchase Successful!', `Theme "${themeName}" unlocked and equipped!`);
+    } else {
+      // Simulated Sandbox purchase fallback
+      Alert.alert(
+        `Unlock Theme`,
+        `Unlock the "${themeName}" theme for $1.99? (Sandbox Purchase)`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Unlock',
+            onPress: async () => {
+              useGameStore.setState((s) => ({
+                purchasedPalettes: [...s.purchasedPalettes, themeName],
+                equippedPalette: themeName
+              }));
+              await playSound('unlock');
+              await triggerNotificationHaptic(Haptics.NotificationFeedbackType.Success);
+              Alert.alert('Success', `Theme "${themeName}" unlocked and equipped!`);
+            }
+          }
+        ]
+      );
+    }
+  };
+
+  // Purchase bundle via RevenueCat
+  const handlePurchaseBundle = async (bundleName: string, productId: string) => {
+    await playSound('click');
+    await triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+
+    const result = await purchaseProductById(productId);
+    if (result.success) {
+      grantBundleRewards(bundleName);
+      await playSound('unlock');
+      await triggerNotificationHaptic(Haptics.NotificationFeedbackType.Success);
+      Alert.alert('Purchase Successful!', `Bundle "${bundleName}" successfully purchased!`);
+    } else {
+      // Simulated Sandbox bundle purchase fallback
+      const simulatedPrice = bundleName === 'Starter Pack' ? '$2.99' : '$9.99';
+      Alert.alert(
+        `Purchase ${bundleName}`,
+        `Unlock ${bundleName} for ${simulatedPrice}? (Sandbox Purchase)`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Buy',
+            onPress: async () => {
+              grantBundleRewards(bundleName);
+              await playSound('unlock');
+              await triggerNotificationHaptic(Haptics.NotificationFeedbackType.Success);
+              Alert.alert('Success', `Bundle "${bundleName}" unlocked!`);
+            }
+          }
+        ]
+      );
+    }
+  };
+
+  const grantBundleRewards = (bundleName: string) => {
+    if (bundleName === 'Starter Pack') {
+      addHints(10);
+      addStreakFreeze(2);
+      // Unlock Forest Theme
+      const { purchasedPalettes } = useGameStore.getState();
+      if (!purchasedPalettes.includes('Forest')) {
+        useGameStore.setState({
+          purchasedPalettes: [...purchasedPalettes, 'Forest']
+        });
+      }
+    } else if (bundleName === 'Grandmaster Cache') {
+      addCoins(1500);
+      addHints(20);
+      addStreakFreeze(5);
     }
   };
 
   return (
-    <ScreenLayout hasTabBar>
-      <View style={styles.container}>
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <Text style={styles.title}>Shop</Text>
-          <View style={styles.coinChip}>
-            <Ionicons name="star" size={14} color={theme.colors.coin} />
-            <Text style={styles.coinNum}>{currentCoins}</Text>
-          </View>
+    <ScreenLayout hasTabBar style={styles.container}>
+      {/* Header */}
+      <View style={styles.headerRow}>
+        <Text style={styles.title}>Shop</Text>
+        <View style={styles.coinChip}>
+          <Ionicons name="logo-usd" size={12} color="#EF9F27" style={styles.coinIcon} />
+          <Text style={styles.coinNum}>{coins}</Text>
         </View>
-
-        {/* Categories */}
-        <View style={styles.catsRow}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catsScroll}>
-            {['Power-ups', 'Themes', 'Bundles'].map((cat) => (
-              <Pressable
-                key={cat}
-                style={[styles.catPill, activeTab === cat && styles.catPillActive]}
-                onPress={() => setActiveTab(cat)}
-              >
-                <Text style={[styles.catText, activeTab === cat && styles.catTextActive]}>{cat}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        <ScrollView style={styles.itemsScroll} contentContainerStyle={styles.itemsScrollContent} showsVerticalScrollIndicator={false}>
-          {activeTab === 'Power-ups' && (
-            <>
-              <Text style={styles.sectionTitle}>Hints</Text>
-              <View style={styles.grid}>
-                <View style={styles.itemCard}>
-                  <Feather name="info" size={22} color={theme.colors.textMuted} style={styles.itemIcon} />
-                  <Text style={styles.itemName}>3 Hints</Text>
-                  <Text style={styles.itemDesc}>Reveal a cell in any puzzle</Text>
-                  <Pressable style={styles.buyBtn} onPress={() => buyHints(3, 60)}>
-                    <Feather name="circle" size={11} color={theme.colors.coin} />
-                    <Text style={styles.buyBtnText}>60 coins</Text>
-                  </Pressable>
-                </View>
-
-                <View style={[styles.itemCard, styles.itemCardFeat]}>
-                  <View style={styles.bdg}>
-                    <Text style={styles.bdgText}>Best value</Text>
-                  </View>
-                  <Feather name="info" size={22} color={theme.colors.textMuted} style={styles.itemIcon} />
-                  <Text style={styles.itemName}>10 Hints</Text>
-                  <Text style={styles.itemDesc}>Stock up and save</Text>
-                  <Pressable style={styles.buyBtn} onPress={() => buyHints(10, 180)}>
-                    <Feather name="circle" size={11} color={theme.colors.coin} />
-                    <Text style={styles.buyBtnText}>180 coins</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <Text style={[styles.sectionTitle, { marginTop: 14 }]}>Streak protection</Text>
-              <View style={styles.list}>
-                <View style={styles.listItem}>
-                  <View style={[styles.liIcon, { backgroundColor: theme.colors.lavender }]}>
-                    <Feather name="wind" size={18} color={theme.colors.secondary} />
-                  </View>
-                  <View style={styles.liBody}>
-                    <Text style={styles.liName}>Streak freeze</Text>
-                    <Text style={styles.liSub}>Skip one day, keep your streak</Text>
-                  </View>
-                  <Pressable style={styles.liBtn} onPress={() => buyHints(0, 80)}>
-                    <Feather name="circle" size={10} color={theme.colors.coin} />
-                    <Text style={styles.liBtnText}>80</Text>
-                  </Pressable>
-                </View>
-
-                <View style={styles.listItem}>
-                  <View style={[styles.liIcon, { backgroundColor: 'rgba(239, 159, 39, 0.1)' }]}>
-                    <Feather name="shield" size={18} color={theme.colors.coin} />
-                  </View>
-                  <View style={styles.liBody}>
-                    <Text style={styles.liName}>7-day shield</Text>
-                    <Text style={styles.liSub}>One week of auto-freezes</Text>
-                  </View>
-                  <Pressable style={styles.liBtn} onPress={() => buyHints(0, 400)}>
-                    <Feather name="circle" size={10} color={theme.colors.coin} />
-                    <Text style={styles.liBtnText}>400</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </>
-          )}
-
-          {activeTab === 'Themes' && (
-            <>
-              <Text style={styles.sectionTitle}>Themes</Text>
-              <View style={styles.grid}>
-                <View style={[styles.itemCard, styles.itemCardOwned]}>
-                  <View style={[styles.bdg, styles.bdgNew]}>
-                    <Text style={styles.bdgNewText}>Owned</Text>
-                  </View>
-                  <Feather name="moon" size={22} color={theme.colors.secondary} style={styles.itemIcon} />
-                  <Text style={styles.itemName}>Dark mode</Text>
-                  <Text style={styles.itemDesc}>Default dark theme</Text>
-                  <View style={[styles.buyBtn, styles.ownedBtn]}>
-                    <Feather name="check" size={11} color={theme.colors.mintDark} />
-                    <Text style={styles.ownedBtnText}>Active</Text>
-                  </View>
-                </View>
-
-                <View style={styles.itemCard}>
-                  <Feather name="sun" size={22} color={theme.colors.mintDark} style={styles.itemIcon} />
-                  <Text style={styles.itemName}>Forest</Text>
-                  <Text style={styles.itemDesc}>Earthy greens and moss</Text>
-                  <Pressable style={[styles.buyBtn, styles.premiumBtn]}>
-                    <Text style={styles.premiumBtnText}>Unlock — $1.99</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </>
-          )}
-
-          {activeTab === 'Bundles' && (
-            <>
-              <Text style={styles.sectionTitle}>Bundles</Text>
-              <View style={styles.list}>
-                <View style={styles.listItem}>
-                  <View style={[styles.liIcon, { backgroundColor: 'rgba(239, 159, 39, 0.1)' }]}>
-                    <Ionicons name="gift" size={18} color={theme.colors.coin} />
-                  </View>
-                  <View style={styles.liBody}>
-                    <Text style={styles.liName}>Starter Pack</Text>
-                    <Text style={styles.liSub}>500 coins + 5 hints</Text>
-                  </View>
-                  <Pressable style={[styles.buyBtn, { width: 'auto', paddingHorizontal: 12 }]} onPress={() => buyHints(5, 0)}>
-                    <Text style={{ color: theme.colors.coin, fontSize: 11, fontWeight: '500' }}>$4.99</Text>
-                  </Pressable>
-                </View>
-              </View>
-            </>
-          )}
-        </ScrollView>
       </View>
+
+      {/* Tabs */}
+      <View style={styles.tabRow}>
+        {(['Power-ups', 'Themes', 'Bundles'] as const).map((tab) => {
+          const isActive = activeTab === tab;
+          return (
+            <Pressable
+              key={tab}
+              style={[styles.tabBtn, isActive ? styles.tabBtnActive : styles.tabBtnInactive]}
+              onPress={async () => {
+                await playSound('click');
+                await triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+                setActiveTab(tab);
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={`Select ${tab} tab`}
+            >
+              <Text style={[styles.tabText, isActive ? styles.tabTextActive : styles.tabTextInactive]}>
+                {tab}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <ScrollView
+        style={styles.contentScroll}
+        contentContainerStyle={styles.scrollPadding}
+        showsVerticalScrollIndicator={false}
+      >
+        {activeTab === 'Power-ups' && (
+          <View style={styles.section}>
+            {/* Inventory Status Card */}
+            <View style={styles.inventoryCard}>
+              <Text style={styles.inventoryTitle}>Your Inventory</Text>
+              <View style={styles.inventoryRow}>
+                <View style={styles.invItem}>
+                  <Ionicons name="help-circle-outline" size={18} color="#534AB7" />
+                  <Text style={styles.invText}>{hintPack} Hints</Text>
+                </View>
+                <View style={styles.invDivider} />
+                <View style={styles.invItem}>
+                  <Ionicons name="flame-outline" size={18} color="#EF9F27" />
+                  <Text style={styles.invText}>{streakFreezes} Freezes</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* Hints Grid */}
+            <Text style={styles.sectionHeader}>Hints</Text>
+            <View style={styles.gridRow}>
+              {/* 3 Hints Card */}
+              <View style={styles.gridCard}>
+                <Ionicons name="bulb-outline" size={24} color="#666" style={styles.cardIcon} />
+                <Text style={styles.cardTitle}>3 Hints</Text>
+                <Text style={styles.cardDesc}>Reveal a cell in any puzzle</Text>
+                <BouncyPressable
+                  style={styles.buyButton}
+                  onPress={() => handleBuyHints(3, 60)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Buy 3 hints for 60 coins"
+                >
+                  <Ionicons name="logo-usd" size={11} color="#EF9F27" />
+                  <Text style={styles.buyButtonText}>60</Text>
+                </BouncyPressable>
+              </View>
+
+              {/* 10 Hints Card (Featured) */}
+              <View style={[styles.gridCard, styles.gridCardFeatured]}>
+                <View style={styles.featuredBadge}>
+                  <Text style={styles.featuredBadgeText}>Best Value</Text>
+                </View>
+                <Ionicons name="bulb-outline" size={24} color="#EF9F27" style={styles.cardIcon} />
+                <Text style={styles.cardTitle}>10 Hints</Text>
+                <Text style={styles.cardDesc}>Reveal a cell in any puzzle</Text>
+                <BouncyPressable
+                  style={[styles.buyButton, styles.buyButtonGold]}
+                  onPress={() => handleBuyHints(10, 180)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Buy 10 hints for 180 coins"
+                >
+                  <Ionicons name="logo-usd" size={11} color="#1A1200" />
+                  <Text style={[styles.buyButtonText, { color: '#1A1200' }]}>180</Text>
+                </BouncyPressable>
+              </View>
+            </View>
+
+            {/* Streak Protection List */}
+            <Text style={styles.sectionHeader}>Streak Protection</Text>
+            <View style={styles.protectionList}>
+              {/* Streak Freeze */}
+              <View style={styles.protectionRow}>
+                <View style={[styles.protectionIconBg, { backgroundColor: '#1A1A2A' }]}>
+                  <Ionicons name="snow" size={18} color="#7F77DD" />
+                </View>
+                <View style={styles.protectionInfo}>
+                  <Text style={styles.protectionTitle}>Streak freeze</Text>
+                  <Text style={styles.protectionDesc}>Skip one day, keep your streak</Text>
+                </View>
+                <BouncyPressable
+                  style={styles.coinBuyBtn}
+                  onPress={() => handleBuyStreakFreeze(1, 80)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Buy streak freeze for 80 coins"
+                >
+                  <Ionicons name="logo-usd" size={10} color="#EF9F27" />
+                  <Text style={styles.coinBuyBtnText}>80</Text>
+                </BouncyPressable>
+              </View>
+
+              {/* 7-day Shield */}
+              <View style={styles.protectionRow}>
+                <View style={[styles.protectionIconBg, { backgroundColor: '#1C1A3A' }]}>
+                  <Ionicons name="shield-outline" size={18} color="#EF9F27" />
+                </View>
+                <View style={styles.protectionInfo}>
+                  <Text style={styles.protectionTitle}>7-day shield</Text>
+                  <Text style={styles.protectionDesc}>One week of auto-freezes</Text>
+                </View>
+                <BouncyPressable
+                  style={styles.coinBuyBtn}
+                  onPress={() => handleBuyStreakFreeze(7, 400)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Buy 7-day shield for 400 coins"
+                >
+                  <Ionicons name="logo-usd" size={10} color="#EF9F27" />
+                  <Text style={styles.coinBuyBtnText}>400</Text>
+                </BouncyPressable>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {activeTab === 'Themes' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionHeader}>App Themes</Text>
+            {chunkArray([
+              { name: 'Default', desc: 'Default dark theme', icon: 'moon-outline', color: '#7F77DD', isPaid: false, productId: '' },
+              { name: 'Forest', desc: 'Earthy greens and moss', icon: 'leaf-outline', color: '#5DCAA5', isPaid: true, productId: THEME_FOREST },
+              { name: 'Terra', desc: 'Warm desert clay and sandstones', icon: 'earth-outline', color: '#E07A5F', isPaid: true, productId: THEME_TERRA },
+              { name: 'Midnight', desc: 'Deep cosmic blues & neon lights', icon: 'planet-outline', color: '#5BC0BE', isPaid: true, productId: THEME_MIDNIGHT },
+              { name: 'Cherry', desc: 'Vibrant blossoms and light pinks', icon: 'flower-outline', color: '#FF8E8B', isPaid: true, productId: THEME_CHERRY }
+            ], 2).map((pair, rowIndex) => (
+              <View key={rowIndex} style={styles.gridRow}>
+                {pair.map((themeItem) => {
+                  const isOwned = !themeItem.isPaid || purchasedPalettes.includes(themeItem.name);
+                  const isEquipped = equippedPalette === themeItem.name;
+
+                  return (
+                    <View key={themeItem.name} style={[styles.themeCard, isEquipped && styles.themeCardEquipped]}>
+                      <View style={styles.themeIconWrapper}>
+                        <Ionicons name={themeItem.icon as any} size={28} color={themeItem.color} />
+                      </View>
+                      <Text style={styles.themeName}>{themeItem.name}</Text>
+                      <Text style={styles.themeDesc}>{themeItem.desc}</Text>
+
+                      {isEquipped ? (
+                        <View style={styles.activeThemeBadge}>
+                          <Text style={styles.activeThemeBadgeText}>Active</Text>
+                        </View>
+                      ) : isOwned ? (
+                        <BouncyPressable
+                          style={styles.equipThemeBtn}
+                          onPress={() => handleEquipTheme(themeItem.name)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Equip theme ${themeItem.name}`}
+                        >
+                          <Text style={styles.equipThemeText}>Equip</Text>
+                        </BouncyPressable>
+                      ) : (
+                        <BouncyPressable
+                          style={styles.unlockThemeBtn}
+                          onPress={() => handlePurchaseTheme(themeItem.name, themeItem.productId)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Unlock theme ${themeItem.name} for 1 dollar 99 cents`}
+                        >
+                          <Text style={styles.unlockThemeText}>Unlock — $1.99</Text>
+                        </BouncyPressable>
+                      )}
+                    </View>
+                  );
+                })}
+                {pair.length === 1 && <View style={[styles.themeCard, { opacity: 0 }]} pointerEvents="none" />}
+              </View>
+            ))}
+          </View>
+        )}
+
+        {activeTab === 'Bundles' && (
+          <View style={styles.section}>
+            <Text style={styles.sectionHeader}>Resource Bundles</Text>
+            
+            {/* Starter Bundle */}
+            <View style={styles.bundleCard}>
+              <View style={styles.bundleHeader}>
+                <View>
+                  <Text style={styles.bundleTitle}>Starter Pack</Text>
+                  <Text style={styles.bundleSubtitle}>Best for new players</Text>
+                </View>
+                <View style={styles.bundlePriceTag}>
+                  <Text style={styles.bundlePriceText}>$2.99</Text>
+                </View>
+              </View>
+              <Text style={styles.bundleContentDesc}>
+                Contains: 10 hints + 2 freezes + Forest theme
+              </Text>
+              <BouncyPressable
+                style={styles.bundleBuyBtnPrimary}
+                onPress={() => handlePurchaseBundle('Starter Pack', BUNDLE_STARTER_PACK)}
+                accessibilityRole="button"
+                accessibilityLabel="Purchase Starter Pack bundle for 2 dollars 99 cents"
+              >
+                <Text style={styles.bundleBuyBtnText}>Purchase Pack</Text>
+              </BouncyPressable>
+            </View>
+
+            {/* Grandmaster Cache */}
+            <View style={[styles.bundleCard, { marginTop: 14 }]}>
+              <View style={styles.bundleHeader}>
+                <View>
+                  <Text style={styles.bundleTitle}>Grandmaster Cache</Text>
+                  <Text style={styles.bundleSubtitle}>Complete puzzle kit</Text>
+                </View>
+                <View style={styles.bundlePriceTag}>
+                  <Text style={styles.bundlePriceText}>$9.99</Text>
+                </View>
+              </View>
+              <Text style={styles.bundleContentDesc}>
+                Contains: 1,500 coins + 20 hints + 5 Freezes
+              </Text>
+              <BouncyPressable
+                style={styles.bundleBuyBtnPrimary}
+                onPress={() => handlePurchaseBundle('Grandmaster Cache', BUNDLE_GRANDMASTER_CACHE)}
+                accessibilityRole="button"
+                accessibilityLabel="Purchase Grandmaster Cache bundle for 9 dollars 99 cents"
+              >
+                <Text style={styles.bundleBuyBtnText}>Purchase Cache</Text>
+              </BouncyPressable>
+            </View>
+          </View>
+        )}
+      </ScrollView>
     </ScreenLayout>
   );
 }
@@ -172,12 +459,7 @@ export default function ShopScreen() {
 const styles = StyleSheet.create((theme) => ({
   container: {
     flex: 1,
-  },
-  itemsScroll: {
-    flex: 1,
-  },
-  itemsScrollContent: {
-    paddingBottom: 16,
+    backgroundColor: '#0D0D0D', // Fixed background matching spec
   },
   headerRow: {
     flexDirection: 'row',
@@ -185,208 +467,370 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: 'space-between',
     paddingHorizontal: 18,
     paddingTop: 12,
+    paddingBottom: 8,
   },
   title: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 18,
-    fontWeight: '500',
-    color: theme.colors.text,
-    letterSpacing: -0.3,
+    color: '#F5F3EE',
   },
   coinChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
+    borderWidth: 1.5,
     borderRadius: 20,
     paddingVertical: 5,
-    paddingHorizontal: 11,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 159, 39, 0.3)',
+    paddingHorizontal: 12,
+  },
+  coinIcon: {
+    marginRight: 4,
   },
   coinNum: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 13,
-    fontWeight: '500',
-    color: theme.colors.coin,
+    color: '#EF9F27',
   },
-  catsRow: {
-    paddingTop: 10,
-    paddingBottom: 4,
-  },
-  catsScroll: {
+  tabRow: {
+    flexDirection: 'row',
     paddingHorizontal: 18,
+    paddingTop: 10,
     gap: 6,
   },
-  catPill: {
-    paddingVertical: 5,
-    paddingHorizontal: 13,
+  tabBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
     borderRadius: 20,
+  },
+  tabBtnActive: {
+    backgroundColor: '#534AB7',
+  },
+  tabBtnInactive: {
+    backgroundColor: '#141414',
+    borderColor: '#1E1E1E',
     borderWidth: 1,
-    borderColor: theme.colors.outline,
   },
-  catPillActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
+  tabText: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 12,
   },
-  catText: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: theme.colors.textMuted,
+  tabTextActive: {
+    color: '#EEEDFE',
   },
-  catTextActive: {
-    color: theme.colors.surface,
+  tabTextInactive: {
+    color: '#888888',
   },
-  sectionTitle: {
+  contentScroll: {
+    flex: 1,
+  },
+  scrollPadding: {
+    paddingBottom: 40,
+  },
+  section: {
+    paddingTop: 10,
+  },
+  inventoryCard: {
+    backgroundColor: '#141414',
+    borderWidth: 2,
+    borderColor: '#1E1E1E',
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 18,
+    marginBottom: 16,
+  },
+  inventoryTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 10,
+    color: '#666',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 12,
+  },
+  inventoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+  },
+  invItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  invText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 14,
+    color: '#F5F3EE',
+  },
+  invDivider: {
+    width: 1,
+    height: 18,
+    backgroundColor: '#1E1E1E',
+  },
+  sectionHeader: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 12,
+    color: '#666',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
     paddingHorizontal: 18,
     paddingTop: 14,
     paddingBottom: 6,
-    fontSize: 12,
-    fontWeight: '500',
-    color: theme.colors.textMuted,
   },
-  grid: {
+  gridRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: 18,
-    gap: 8,
+    gap: 12,
+    paddingHorizontal: 18,
+    marginBottom: 12,
   },
-  itemCard: {
+  gridCard: {
     flex: 1,
-    minWidth: 150,
-    backgroundColor: theme.colors.surface,
+    backgroundColor: '#141414',
+    borderWidth: 2,
+    borderColor: '#1E1E1E',
     borderRadius: 14,
-    paddingTop: 12,
-    paddingHorizontal: 11,
-    paddingBottom: 10,
+    padding: 14,
+    alignItems: 'center',
+    position: 'relative',
+  },
+  gridCardFeatured: {
+    borderColor: '#412402',
+  },
+  featuredBadge: {
+    position: 'absolute',
+    top: -10,
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
     borderWidth: 1,
-    borderColor: theme.colors.outline,
-    alignItems: 'flex-start',
-  },
-  itemCardFeat: {
-    borderColor: 'rgba(239, 159, 39, 0.5)',
-  },
-  itemCardOwned: {
-    borderColor: theme.colors.mint,
-  },
-  bdg: {
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
     paddingVertical: 2,
-    paddingHorizontal: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(239, 159, 39, 0.3)',
-    marginBottom: 6,
   },
-  bdgText: {
+  featuredBadgeText: {
+    color: '#EF9F27',
     fontSize: 9,
-    color: theme.colors.coin,
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
   },
-  bdgNew: {
-    backgroundColor: theme.colors.mint,
-    borderColor: theme.colors.mint,
+  cardIcon: {
+    marginBottom: 8,
   },
-  bdgNewText: {
-    color: theme.colors.mintDark,
-    fontSize: 9,
-  },
-  itemIcon: {
-    marginBottom: 6,
-  },
-  itemName: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: theme.colors.text,
+  cardTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 14,
+    color: '#F5F3EE',
     marginBottom: 2,
   },
-  itemDesc: {
+  cardDesc: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 10,
-    color: theme.colors.textMuted,
-    marginBottom: 8,
-    lineHeight: 14,
+    color: '#888888',
+    textAlign: 'center',
+    marginBottom: 12,
+    height: 28,
   },
-  buyBtn: {
-    width: '100%',
-    padding: 6,
-    borderRadius: 10,
+  buyButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    width: '100%',
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
     borderWidth: 1,
-    borderColor: 'rgba(239, 159, 39, 0.3)',
   },
-  buyBtnText: {
+  buyButtonGold: {
+    backgroundColor: '#EF9F27',
+    borderColor: '#EF9F27',
+  },
+  buyButtonText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 11,
-    fontWeight: '500',
-    color: theme.colors.coin,
+    color: '#EF9F27',
   },
-  ownedBtn: {
-    backgroundColor: theme.colors.mint,
-    borderColor: theme.colors.mint,
-  },
-  ownedBtnText: {
-    color: theme.colors.mintDark,
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  premiumBtn: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  premiumBtnText: {
-    color: theme.colors.surface,
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  list: {
-    marginHorizontal: 18,
+  protectionList: {
+    paddingHorizontal: 18,
     gap: 7,
   },
-  listItem: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: 14,
-    paddingVertical: 11,
-    paddingHorizontal: 13,
-    borderWidth: 1,
-    borderColor: theme.colors.outline,
+  protectionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    backgroundColor: '#141414',
+    borderWidth: 2,
+    borderColor: '#1E1E1E',
+    borderRadius: 14,
+    padding: 12,
   },
-  liIcon: {
+  protectionIconBg: {
     width: 36,
     height: 36,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 12,
   },
-  liBody: {
+  protectionInfo: {
     flex: 1,
   },
-  liName: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: theme.colors.text,
+  protectionTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 13,
+    color: '#F5F3EE',
   },
-  liSub: {
+  protectionDesc: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
     fontSize: 10,
-    color: theme.colors.textMuted,
+    color: '#888888',
     marginTop: 1,
   },
-  liBtn: {
+  coinBuyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    backgroundColor: 'rgba(239, 159, 39, 0.1)',
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
     borderWidth: 1,
-    borderColor: 'rgba(239, 159, 39, 0.3)',
+    borderRadius: 10,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
   },
-  liBtnText: {
+  coinBuyBtnText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
     fontSize: 11,
-    fontWeight: '500',
-    color: theme.colors.coin,
+    color: '#EF9F27',
+  },
+  themeCard: {
+    flex: 1,
+    backgroundColor: '#141414',
+    borderWidth: 2,
+    borderColor: '#1E1E1E',
+    borderRadius: 14,
+    padding: 14,
+    alignItems: 'center',
+  },
+  themeCardEquipped: {
+    borderColor: '#534AB7',
+  },
+  themeIconWrapper: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#1C1A3A',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  themeName: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 14,
+    color: '#F5F3EE',
+    marginBottom: 2,
+  },
+  themeDesc: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 9,
+    color: '#888888',
+    textAlign: 'center',
+    marginBottom: 12,
+    height: 24,
+  },
+  activeThemeBadge: {
+    backgroundColor: '#091912',
+    borderColor: '#0F3024',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+  },
+  activeThemeBadgeText: {
+    color: '#5DCAA5',
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 11,
+  },
+  equipThemeBtn: {
+    backgroundColor: '#1C1A3A',
+    borderColor: '#534AB7',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+    width: '100%',
+    alignItems: 'center',
+  },
+  equipThemeText: {
+    color: '#AFA9EC',
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 11,
+  },
+  unlockThemeBtn: {
+    backgroundColor: '#534AB7',
+    borderRadius: 8,
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+    width: '100%',
+    alignItems: 'center',
+  },
+  unlockThemeText: {
+    color: '#EEEDFE',
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 11,
+  },
+  bundleCard: {
+    backgroundColor: '#141414',
+    borderWidth: 2,
+    borderColor: '#1E1E1E',
+    borderRadius: 18,
+    padding: 16,
+    marginHorizontal: 18,
+  },
+  bundleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  bundleTitle: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 16,
+    color: '#F5F3EE',
+  },
+  bundleSubtitle: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 10,
+    color: '#888888',
+    marginTop: 1,
+  },
+  bundlePriceTag: {
+    backgroundColor: '#1A1200',
+    borderColor: '#412402',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+  },
+  bundlePriceText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 12,
+    color: '#EF9F27',
+  },
+  bundleContentDesc: {
+    fontFamily: theme.fontFamily.body || 'Nunito_600SemiBold',
+    fontSize: 11,
+    color: '#888888',
+    marginBottom: 14,
+  },
+  bundleBuyBtnPrimary: {
+    backgroundColor: '#534AB7',
+    borderRadius: 10,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bundleBuyBtnText: {
+    fontFamily: theme.fontFamily.display || 'Nunito_900Black',
+    fontSize: 12,
+    color: '#EEEDFE',
   },
 }));

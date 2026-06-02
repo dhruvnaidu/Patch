@@ -23,6 +23,7 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import ChallengeScreen from './src/screens/ChallengeScreen';
 import { PRESET_PUZZLES } from './src/store/presetPuzzles';
 import BouncyPressable from './src/components/BouncyPressable';
+import ErrorBoundary from './src/components/ErrorBoundary';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
@@ -164,27 +165,29 @@ export default function App() {
   return (
     <View style={[styles.safeArea, { backgroundColor: activeThemeBg }]}>
       <StatusBar style={darkModeEnabled ? 'light' : 'dark'} />
-      <NavigationContainer>
-        <Tab.Navigator
-          tabBar={(props) => <CustomTabBar {...props} />}
-          screenOptions={{
-            headerShown: false,
-          }}
-        >
-          <Tab.Screen 
-            name="HomeTab" 
-            component={HomeStackNavigator} 
-          />
-          <Tab.Screen 
-            name="Challenge" 
-            component={ChallengeScreen} 
-          />
-          <Tab.Screen 
-            name="Settings" 
-            component={SettingsScreen} 
-          />
-        </Tab.Navigator>
-      </NavigationContainer>
+      <ErrorBoundary>
+        <NavigationContainer>
+          <Tab.Navigator
+            tabBar={(props) => <CustomTabBar {...props} />}
+            screenOptions={{
+              headerShown: false,
+            }}
+          >
+            <Tab.Screen 
+              name="HomeTab" 
+              component={HomeStackNavigator} 
+            />
+            <Tab.Screen 
+              name="Challenge" 
+              component={ChallengeScreen} 
+            />
+            <Tab.Screen 
+              name="Settings" 
+              component={SettingsScreen} 
+            />
+          </Tab.Navigator>
+        </NavigationContainer>
+      </ErrorBoundary>
     </View>
   );
 }

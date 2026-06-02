@@ -1,510 +1,522 @@
-import React from 'react';
-import { StyleSheet, Text, View, ScrollView, SafeAreaView, Dimensions, Platform } from 'react-native';
+import React, { useEffect } from 'react';
+import { Text, View, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Feather, Ionicons } from '@expo/vector-icons';
-import { useGameStore } from '../../src/store/useGameStore';
-import { useTheme } from '../../src/styles/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet, useUnistyles } from 'react-native-unistyles';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withDelay,
+} from 'react-native-reanimated';
+import { useGameStore, Difficulty } from '../../src/store/useGameStore';
 import BouncyPressable from '../../src/components/BouncyPressable';
 import ScreenLayout from '../../src/components/ScreenLayout';
 import { playSound } from '../../src/utils/soundManager';
-import { generatePuzzle } from '../../src/utils/puzzleGenerator';
-import { useAuthStore } from '../../src/store/useAuthStore';
-import { BannerAd, BannerAdSize, TestIds } from '../../src/utils/ads';
 
-const { width } = Dimensions.get('window');
+// ─── 3×3 Grid Icon (9 small squares) ──────────────────────────
+function GridIcon({ color }: { color: string }) {
+  const dots = Array.from({ length: 9 });
+  return (
+    <View style={gridIconStyles.container}>
+      {[0, 1, 2].map((row) => (
+        <View key={row} style={gridIconStyles.row}>
+          {[0, 1, 2].map((col) => (
+            <View
+              key={col}
+              style={[gridIconStyles.dot, { backgroundColor: color }]}
+            />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
 
-const DIFFICULTIES = [
-  { id: 'beginner', name: 'Beginner', size: '4x4', color: '#D4CCFA', bg: '#F1EFFF', icon: 'battery' },
-  { id: 'easy', name: 'Easy', size: '5x5', color: '#B8E8D8', bg: '#E2FAF1', icon: 'sun' },
-  { id: 'medium', name: 'Medium', size: '6x6', color: '#FCD8A2', bg: '#FFF5E6', icon: 'target' },
-  { id: 'hard', name: 'Hard', size: '7x7', color: '#F6A7A3', bg: '#FFE8E0', icon: 'alert-triangle' },
-  { id: 'expert', name: 'Expert', size: '8x8', color: '#C0C0C0', bg: '#F0F0F0', icon: 'zap' },
-];
+const gridIconStyles = {
+  container: {
+    width: 26,
+    height: 26,
+    justifyContent: 'space-between' as const,
+  },
+  row: {
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 2,
+  },
+};
 
-export default function ProgressionScreen() {
-  const router = useRouter();
-  const { colors, isDark, fontFamily } = useTheme();
+// ─── Streak Pill (light-themed variant) ──────────────────────
+function StreakPill({ streak }: { streak: number }) {
+  const { theme } = useUnistyles();
+  return (
+    <View
+      style={[
+        streakPillStyles.pill,
+        {
+          backgroundColor: theme.isDark ? 'rgba(216,90,48,0.1)' : '#FFF3E8',
+          borderColor: theme.isDark ? 'rgba(216,90,48,0.3)' : theme.colors.softCoral,
+        },
+      ]}
+    >
+      <Ionicons name="flame" size={14} color="#D85A30" />
+      <Text
+        style={[
+          streakPillStyles.count,
+          { color: theme.isDark ? '#F0997B' : '#993C1D' },
+        ]}
+      >
+        {streak}
+      </Text>
+      <Text
+        style={[
+          streakPillStyles.label,
+          { color: theme.isDark ? '#F0997B' : '#993C1D' },
+        ]}
+      >
+        streak
+      </Text>
+    </View>
+  );
+}
 
-  const {
-    currentStreak,
-    totalStars,
-    unlockedPacks,
-    levelProgress,
-    solvedDates,
-    quests,
-    claimQuestReward,
-    loadPuzzle,
-  } = useGameStore();
-  const { isPremium } = useAuthStore();
+const streakPillStyles = {
+  pill: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    gap: 5,
+  },
+  count: {
+    fontSize: 14,
+    fontWeight: '800' as const,
+    fontFamily: 'Nunito_800ExtraBold',
+  },
+  label: {
+    fontSize: 10,
+    fontWeight: '600' as const,
+    fontFamily: 'Nunito_600SemiBold',
+  },
+};
 
-  const handleSelectPack = async (packKey: string) => {
-    const isUnlocked = packKey === 'beginner' || unlockedPacks.includes(packKey);
-    if (isUnlocked) {
-      await playSound('unlock');
-      router.push(`/pack/${packKey}`);
-    } else {
-      await playSound('rejection');
-      const threshold = getPackThreshold(packKey);
-      alert(`🔒 Pack Locked! Earn ${threshold} stars to unlock this pack.`);
-    }
-  };
+// ─── Animated Progress Bar ──────────────────────────────────
+function AnimatedProgressBar({
+  value,
+  max,
+  fillColor,
+  bgColor,
+}: {
+  value: number;
+  max: number;
+  fillColor: string;
+  bgColor: string;
+}) {
+  const progress = useSharedValue(0);
 
-  const handlePlayInfinite = async (diff: any) => {
-    await playSound('click');
-    const randomSeed = `inf-${Date.now()}-${Math.floor(Math.random()*1000)}`;
-    const puzzle = generatePuzzle(randomSeed, diff);
-    loadPuzzle(puzzle);
-    router.push('/active-puzzle');
-  };
+  useEffect(() => {
+    progress.value = withDelay(
+      300,
+      withSpring(Math.min(1, value / max), {
+        damping: 18,
+        stiffness: 90,
+      })
+    );
+  }, [value, max]);
 
-  const getPackThreshold = (key: string) => {
-    if (key === 'easy') return 25;
-    if (key === 'medium') return 70;
-    if (key === 'hard') return 120;
-    if (key === 'expert') return 200;
-    return 0;
-  };
-
-  const getPackStars = (key: string) => {
-    let offset = 0;
-    if (key === 'easy') offset = 20;
-    else if (key === 'medium') offset = 40;
-    else if (key === 'hard') offset = 60;
-    else if (key === 'expert') offset = 80;
-    
-    let count = 0;
-    for (let i = 0; i < 20; i++) {
-      count += levelProgress[offset + i + 1] || 0;
-    }
-    if (key === 'beginner') {
-      return count + 39; // Mocking data for visual testing
-    }
-    return count;
-  };
-
-  const last7Days = React.useMemo(() => {
-    const days = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      days.push({
-        date: d.toISOString().split('T')[0],
-        dayOfWeek: ['S', 'M', 'T', 'W', 'T', 'F', 'S'][d.getDay()]
-      });
-    }
-    return days;
-  }, []);
+  const animStyle = useAnimatedStyle(() => ({
+    width: `${progress.value * 100}%`,
+  }));
 
   return (
-    <ScreenLayout hasTabBar>
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+    <View style={[progressStyles.container, { backgroundColor: bgColor }]}>
+      <Animated.View
+        style={[
+          progressStyles.fill,
+          { backgroundColor: fillColor },
+          animStyle,
+        ]}
+      />
+    </View>
+  );
+}
+
+const progressStyles = {
+  container: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden' as const,
+    width: '100%' as const,
+  },
+  fill: {
+    height: '100%' as const,
+    borderRadius: 3,
+  },
+};
+
+// ─── Tier Card Types ─────────────────────────────────────────
+interface TierCardConfig {
+  difficulty: Difficulty;
+  label: string;
+  bgColor: string;
+  textColor: string;
+  subtitleColor: string;
+  badgeBg: string;
+  badgeTextColor: string;
+  unlockThreshold: number; // 0 = always unlocked
+  totalLevels: number;
+  maxStars: number;
+}
+
+// ─── Main Screen ─────────────────────────────────────────────
+export default function ProgressHubScreen() {
+  const router = useRouter();
+  const { theme } = useUnistyles();
+
+  const { streakCount, tierProgress } = useGameStore();
+
+  // Compute totalStars reactively
+  const totalStars = Object.values(tierProgress).reduce(
+    (acc, t) => acc + (t.stars || 0),
+    0
+  );
+
+  // Tier card configurations — mapped to theme tokens
+  const tierCards: TierCardConfig[] = [
+    {
+      difficulty: 'beginner',
+      label: 'Beginner',
+      bgColor: theme.colors.lavender,
+      textColor: theme.colors.lavenderDark,
+      subtitleColor: theme.isDark
+        ? 'rgba(175,169,236,0.7)'
+        : 'rgba(60,42,138,0.6)',
+      badgeBg: theme.isDark ? 'rgba(83,74,183,0.25)' : '#D4CCFA',
+      badgeTextColor: theme.colors.lavenderDark,
+      unlockThreshold: 0,
+      totalLevels: 20,
+      maxStars: 60,
+    },
+    {
+      difficulty: 'easy',
+      label: 'Easy',
+      bgColor: theme.colors.mint,
+      textColor: theme.colors.mintDark,
+      subtitleColor: theme.isDark
+        ? 'rgba(93,202,165,0.7)'
+        : 'rgba(59,158,117,1)',
+      badgeBg: theme.isDark ? 'rgba(15,110,86,0.25)' : '#B8E8D8',
+      badgeTextColor: theme.colors.mintDark,
+      unlockThreshold: 0,
+      totalLevels: 20,
+      maxStars: 60,
+    },
+    {
+      difficulty: 'medium',
+      label: 'Medium',
+      bgColor: theme.isDark ? '#1A1A1A' : '#F4F4F4',
+      textColor: theme.colors.textMuted,
+      subtitleColor: theme.colors.textSecondary,
+      badgeBg: 'transparent',
+      badgeTextColor: theme.colors.textMuted,
+      unlockThreshold: 70,
+      totalLevels: 20,
+      maxStars: 60,
+    },
+    {
+      difficulty: 'hard',
+      label: 'Hard',
+      bgColor: theme.isDark ? '#1A1A1A' : '#F4F4F4',
+      textColor: theme.colors.textMuted,
+      subtitleColor: theme.colors.textSecondary,
+      badgeBg: 'transparent',
+      badgeTextColor: theme.colors.textMuted,
+      unlockThreshold: 120,
+      totalLevels: 20,
+      maxStars: 60,
+    },
+  ];
+
+  const handleTierPress = async (card: TierCardConfig) => {
+    const isLocked = card.unlockThreshold > 0 && totalStars < card.unlockThreshold;
+
+    if (isLocked) {
+      await playSound('rejection');
+      Alert.alert(
+        '🔒 Locked',
+        `Earn ${card.unlockThreshold} stars to unlock ${card.label}.`
+      );
+      return;
+    }
+
+    await playSound('unlock');
+    router.push({
+      pathname: '/level-select',
+      params: { id: card.difficulty },
+    });
+  };
+
+  return (
+    <ScreenLayout hasTabBar style={{ backgroundColor: theme.colors.background }}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ─── 1. HEADER ─── */}
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: colors.text, fontFamily: fontFamily.display }]}>Patches</Text>
-          <View style={styles.streakBadge}>
-            <Ionicons name="flame" size={16} color={colors.tertiary} />
-            <Text style={styles.streakBadgeVal}>{currentStreak}</Text>
+          <View style={styles.logoRow}>
+            <GridIcon color={theme.colors.text} />
+            <Text style={[styles.wordmark, { color: theme.colors.text }]}>
+              Patches
+            </Text>
           </View>
+          <StreakPill streak={streakCount ?? 0} />
         </View>
 
-        <View style={styles.container}>
-          
-          {/* Total Stars Card */}
-          <View style={[styles.summaryCard, { backgroundColor: colors.surface, borderColor: colors.outline }]}>
-            <Text style={[styles.summaryLabel, { color: colors.textMuted }]}>Total Stars</Text>
-            <View style={styles.summaryStarsRow}>
-              <Ionicons name="star" size={24} color={colors.coin} />
-              <Text style={[styles.summaryStarsText, { color: colors.text }]}>
-                {totalStars} <Text style={{ color: colors.textMuted, fontSize: 13, fontWeight: '400' }}>/ 300</Text>
-              </Text>
-            </View>
-            <View style={[styles.progressBarBg, { backgroundColor: colors.surfaceContainer }]}>
-              <View 
-                style={[
-                  styles.progressBarFill, 
-                  { 
-                    backgroundColor: colors.primary, 
-                    width: `${Math.min(100, (totalStars / 300) * 100)}%` 
-                  }
-                ]} 
-              />
-            </View>
+        {/* ─── 2. TOTAL STARS CARD ─── */}
+        <View
+          style={[
+            styles.starsCard,
+            {
+              backgroundColor: theme.colors.surface,
+              borderColor: theme.colors.outline,
+            },
+          ]}
+        >
+          <Text style={[styles.starsLabel, { color: theme.colors.textSecondary }]}>
+            Total Stars
+          </Text>
+          <View style={styles.starsValueRow}>
+            <Text style={{ fontSize: 22 }}>⭐</Text>
+            <Text style={[styles.starsValue, { color: theme.colors.text }]}>
+              {totalStars}
+            </Text>
+            <Text style={[styles.starsMax, { color: theme.colors.textMuted }]}>
+              / 300
+            </Text>
           </View>
+          <AnimatedProgressBar
+            value={totalStars}
+            max={300}
+            fillColor={theme.colors.text}
+            bgColor={theme.colors.outline}
+          />
+        </View>
 
-          {/* Calendar View */}
-          <View style={styles.calendarCard}>
-            {last7Days.map((day, idx) => {
-              const isSolved = solvedDates.includes(day.date);
-              const isToday = idx === 6;
-              return (
-                <View key={day.date} style={styles.calDayBox}>
-                  <Text style={[styles.calDayLabel, isToday && { color: colors.primary, fontWeight: '800' }]}>{day.dayOfWeek}</Text>
-                  <View style={[
-                    styles.calDot, 
-                    isSolved ? { backgroundColor: colors.primary } : { backgroundColor: colors.surfaceContainer },
-                    isToday && !isSolved && { borderWidth: 1.5, borderColor: colors.primary }
-                  ]}>
-                    {isSolved && <Feather name="check" size={12} color={colors.surface} />}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
+        {/* ─── 3. TIER CARDS ─── */}
+        <View style={styles.tierList}>
+          {tierCards.map((card) => {
+            const isLocked =
+              card.unlockThreshold > 0 && totalStars < card.unlockThreshold;
+            const tierData = tierProgress[card.difficulty] || {
+              completed: 0,
+              stars: 0,
+              levelStars: {},
+            };
 
-          {/* Daily Quests */}
-          <View style={styles.questsCard}>
-            <Text style={[styles.summaryLabel, { color: colors.textMuted, textAlign: 'left', marginBottom: 10 }]}>Daily Quests</Text>
-            <View style={styles.questsList}>
-              {quests.map(quest => (
-                <View key={quest.id} style={styles.questRow}>
-                  <View style={styles.questLeft}>
-                    <Text style={[styles.questDesc, quest.completed && { color: colors.textMuted, textDecorationLine: 'line-through' }]}>
-                      {quest.description}
-                    </Text>
-                    <Text style={styles.questProg}>
-                      {quest.progress} / {quest.goal}
-                    </Text>
-                  </View>
-                  {quest.completed ? (
-                    <View style={styles.questClaimBtnDisabled}>
-                      <Text style={styles.questClaimTextDisabled}>Claimed</Text>
+            return (
+              <BouncyPressable
+                key={card.difficulty}
+                onPress={() => handleTierPress(card)}
+                activeScale={0.97}
+              >
+                <View
+                  style={[
+                    styles.tierCard,
+                    {
+                      backgroundColor: card.bgColor,
+                      borderColor: isLocked
+                        ? theme.colors.textMuted
+                        : 'transparent',
+                    },
+                    isLocked && styles.tierCardLocked,
+                  ]}
+                >
+                  <View style={styles.tierLeft}>
+                    {isLocked && (
+                      <Ionicons
+                        name="lock-closed"
+                        size={14}
+                        color={theme.colors.textMuted}
+                        style={{ marginRight: 6 }}
+                      />
+                    )}
+                    <View>
+                      <Text
+                        style={[
+                          styles.tierTitle,
+                          { color: isLocked ? theme.colors.textMuted : card.textColor },
+                        ]}
+                      >
+                        {card.label}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tierSubtitle,
+                          {
+                            color: isLocked
+                              ? theme.colors.textSecondary
+                              : card.subtitleColor,
+                          },
+                        ]}
+                      >
+                        {isLocked
+                          ? `Unlocks at ${card.unlockThreshold} stars`
+                          : `${card.totalLevels} Levels`}
+                      </Text>
                     </View>
-                  ) : quest.progress >= quest.goal ? (
-                    <BouncyPressable style={styles.questClaimBtn} onPress={() => { claimQuestReward(quest.id); playSound('placement'); }}>
-                      <Text style={styles.questClaimText}>+{quest.rewardCoins} 🪙</Text>
-                    </BouncyPressable>
-                  ) : (
-                    <View style={styles.questClaimBtnIncomplete}>
-                      <Text style={styles.questClaimTextIncomplete}>+{quest.rewardCoins} 🪙</Text>
+                  </View>
+
+                  {!isLocked && (
+                    <View style={styles.tierRight}>
+                      <View
+                        style={[
+                          styles.tierBadge,
+                          { backgroundColor: card.badgeBg },
+                        ]}
+                      >
+                        <Text style={{ fontSize: 11 }}>⭐</Text>
+                        <Text
+                          style={[
+                            styles.tierBadgeText,
+                            { color: card.badgeTextColor },
+                          ]}
+                        >
+                          {tierData.stars} / {card.maxStars}
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={14}
+                        color={card.textColor}
+                      />
                     </View>
                   )}
                 </View>
-              ))}
-            </View>
-          </View>
-
-          {/* Packs list */}
-          <View style={styles.packsContainer}>
-            
-            <Text style={[styles.summaryLabel, { color: colors.textMuted, textAlign: 'left', marginBottom: 10 }]}>Level Packs</Text>
-
-            {/* Beginner Pack */}
-            <BouncyPressable style={{ width: '100%' }} onPress={() => handleSelectPack('beginner')}>
-              <View style={[styles.tier, { backgroundColor: colors.lavender }]}>
-                <View>
-                  <Text style={[styles.tierName, { color: colors.lavenderDark }]}>Beginner</Text>
-                  <Text style={[styles.tierSub, { color: colors.secondary }]}>20 Levels</Text>
-                </View>
-                <View style={[styles.tierBadge, { backgroundColor: '#D4CCFA' }]}>
-                  <Ionicons name="star" size={10} color={colors.lavenderDark} />
-                  <Text style={[styles.tierBadgeText, { color: colors.lavenderDark }]}>{getPackStars('beginner')}/60</Text>
-                  <Feather name="chevron-right" size={12} color={colors.lavenderDark} />
-                </View>
-              </View>
-            </BouncyPressable>
-
-            {/* Easy Pack */}
-            <BouncyPressable style={{ width: '100%' }} onPress={() => handleSelectPack('easy')}>
-              <View style={[styles.tier, { backgroundColor: colors.mint }]}>
-                <View>
-                  <Text style={[styles.tierName, { color: colors.mintDark }]}>Easy</Text>
-                  <Text style={[styles.tierSub, { color: '#3B9E75' }]}>20 Levels</Text>
-                </View>
-                <View style={[styles.tierBadge, { backgroundColor: '#B8E8D8' }]}>
-                  <Ionicons name="star" size={10} color={colors.mintDark} />
-                  <Text style={[styles.tierBadgeText, { color: colors.mintDark }]}>{getPackStars('easy')}/60</Text>
-                  <Feather name="chevron-right" size={12} color={colors.mintDark} />
-                </View>
-              </View>
-            </BouncyPressable>
-
-            {/* Medium Pack */}
-            <BouncyPressable style={{ width: '100%' }} onPress={() => handleSelectPack('medium')}>
-              <View style={[styles.tier, styles.tierLocked, { backgroundColor: colors.surfaceContainer, borderColor: colors.outline }]}>
-                <View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Feather name="lock" size={12} color={colors.textMuted} />
-                    <Text style={[styles.tierName, { color: colors.textMuted }]}>Medium</Text>
-                  </View>
-                  <Text style={[styles.tierSub, { color: colors.textMuted }]}>Unlocks at 70 stars</Text>
-                </View>
-              </View>
-            </BouncyPressable>
-
-            {/* Hard Pack */}
-            <BouncyPressable style={{ width: '100%' }} onPress={() => handleSelectPack('hard')}>
-              <View style={[styles.tier, styles.tierLocked, { backgroundColor: colors.surfaceContainer, borderColor: colors.outline }]}>
-                <View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <Feather name="lock" size={12} color={colors.textMuted} />
-                    <Text style={[styles.tierName, { color: colors.textMuted }]}>Hard</Text>
-                  </View>
-                  <Text style={[styles.tierSub, { color: colors.textMuted }]}>Unlocks at 120 stars</Text>
-                </View>
-              </View>
-            </BouncyPressable>
-          </View>
-
-          {/* Infinite Play list */}
-          <View style={styles.packsContainer}>
-            <Text style={[styles.summaryLabel, { color: colors.textMuted, textAlign: 'left', marginBottom: 10, marginTop: 20 }]}>Infinite Play</Text>
-            {DIFFICULTIES.map(tier => (
-              <BouncyPressable key={tier.id} style={[styles.tierCard, { backgroundColor: tier.bg, borderColor: tier.color }]} onPress={() => handlePlayInfinite(tier.id)}>
-                <View style={styles.tierLeft}>
-                  <View style={[styles.iconBox, { backgroundColor: tier.color }]}>
-                    <Feather name={tier.icon as any} size={18} color="#000" />
-                  </View>
-                  <View>
-                    <Text style={styles.tierName}>{tier.name}</Text>
-                    <Text style={styles.tierSize}>{tier.size} Grid</Text>
-                  </View>
-                </View>
-                <Feather name="chevron-right" size={20} color={colors.textMuted} />
               </BouncyPressable>
-            ))}
-          </View>
+            );
+          })}
         </View>
       </ScrollView>
-
-      {!isPremium && (
-        <View style={{ alignItems: 'center', backgroundColor: colors.background, paddingVertical: 4 }}>
-          <BannerAd
-            unitId={TestIds.BANNER}
-            size={BannerAdSize.BANNER}
-            requestOptions={{
-              requestNonPersonalizedAdsOnly: true,
-            }}
-          />
-        </View>
-      )}
     </ScreenLayout>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create((theme) => ({
+  scrollContent: {
+    paddingBottom: 100,
+    flexGrow: 1,
+    backgroundColor: theme.colors.background,
+  },
+
+  // ── HEADER
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingTop: Platform.OS === 'ios' ? 10 : 14,
-    paddingBottom: 10,
+    paddingTop: 12,
+    paddingBottom: 0,
   },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '500',
-    letterSpacing: -0.5,
-  },
-  streakBadge: {
+  logoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFE8E0', // Or a theme color with opacity
-    borderRadius: 20,
-    paddingVertical: 5,
-    paddingHorizontal: 11,
-    gap: 4,
+    gap: 7,
   },
-  streakBadgeVal: {
-    color: '#D85A30',
-    fontSize: 13,
-    fontWeight: '500',
+  wordmark: {
+    fontSize: 20,
+    fontWeight: '600',
+    fontFamily: theme.fontFamily.body,
+    letterSpacing: -0.3,
   },
-  container: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingTop: 8,
-    paddingBottom: 10,
-  },
-  summaryCard: {
+
+  // ── TOTAL STARS CARD
+  starsCard: {
+    marginHorizontal: 18,
+    marginTop: 12,
     borderRadius: 16,
-    borderWidth: 1,
-    paddingTop: 13,
+    borderWidth: 1.5,
+    paddingVertical: 13,
     paddingHorizontal: 15,
-    paddingBottom: 13,
+    alignItems: 'center',
+  },
+  starsLabel: {
+    fontSize: 11,
+    fontFamily: theme.fontFamily.body,
+    fontWeight: '600',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  starsValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginBottom: 10,
   },
-  summaryLabel: {
-    fontSize: 11,
-    textAlign: 'center',
-    marginBottom: 7,
-  },
-  summaryStarsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 9,
-    gap: 7,
-  },
-  summaryStarsText: {
+  starsValue: {
     fontSize: 24,
-    fontWeight: '500',
+    fontWeight: '700',
+    fontFamily: theme.fontFamily.display,
   },
-  progressBarBg: {
-    height: 6,
-    borderRadius: 3,
-    width: '100%',
-    overflow: 'hidden',
+  starsMax: {
+    fontSize: 13,
   },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  packsContainer: {
-    flexDirection: 'column',
+
+  // ── TIER CARDS
+  tierList: {
     gap: 7,
-    marginTop: 4,
+    marginHorizontal: 18,
+    marginTop: 10,
   },
-  tier: {
-    width: '100%',
-    borderRadius: 14,
-    paddingVertical: 12,
-    paddingHorizontal: 13,
+  tierCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 13,
   },
-  tierLocked: {
+  tierCardLocked: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
   },
-  tierName: {
-    fontSize: 13,
-    fontWeight: '500',
+  tierLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
-  tierSub: {
+  tierTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    fontFamily: theme.fontFamily.body,
+  },
+  tierSubtitle: {
     fontSize: 10,
-    marginTop: 2,
+    fontFamily: theme.fontFamily.body,
+    marginTop: 1,
+  },
+  tierRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   tierBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    gap: 4,
     borderRadius: 20,
     paddingVertical: 4,
     paddingHorizontal: 9,
   },
   tierBadgeText: {
     fontSize: 11,
-    fontWeight: '500',
-  },
-  calendarCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginBottom: 16,
-  },
-  calDayBox: {
-    alignItems: 'center',
-    gap: 6,
-  },
-  calDayLabel: {
-    fontSize: 11,
-    color: '#888',
     fontWeight: '600',
+    fontFamily: theme.fontFamily.body,
   },
-  calDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  questsCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.08)',
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    marginBottom: 16,
-  },
-  questsList: {
-    gap: 12,
-  },
-  questRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  questLeft: {
-    flex: 1,
-  },
-  questDesc: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#333',
-  },
-  questProg: {
-    fontSize: 11,
-    color: '#888',
-    marginTop: 2,
-  },
-  questClaimBtn: {
-    backgroundColor: '#E2FAF1',
-    borderWidth: 1,
-    borderColor: '#3B9E75',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  questClaimText: {
-    color: '#3B9E75',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  questClaimBtnIncomplete: {
-    backgroundColor: '#f5f5f5',
-    borderWidth: 1,
-    borderColor: '#eee',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  questClaimTextIncomplete: {
-    color: '#aaa',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  questClaimBtnDisabled: {
-    backgroundColor: '#eee',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-  },
-  questClaimTextDisabled: {
-    color: '#aaa',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  tierCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  tierLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  iconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  tierSize: {
-    fontSize: 12,
-    color: '#666',
-    marginTop: 2,
-  },
-});
+}));

@@ -24,7 +24,7 @@ export function solvePuzzle(grid: GridConfig, clues: Clue[], findMultiple: boole
     }
 
     // Check how many clues are inside
-    let coveredClues: number[] = [];
+    const coveredClues: number[] = [];
     clues.forEach((clue, index) => {
       if (clue.row >= r && clue.row < r + h && clue.col >= c && clue.col < c + w) {
         coveredClues.push(index);

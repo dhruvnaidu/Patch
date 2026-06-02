@@ -5,7 +5,8 @@ module.exports = function (api) {
     plugins: [
       ['react-native-unistyles/plugin', {
         root: './'
-      }]
+      }],
+      'react-native-reanimated/plugin'
     ],
   };
 };

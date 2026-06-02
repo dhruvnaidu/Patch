@@ -1,41 +1,45 @@
 {
   "expo": {
-    "name": "patches-app",
-    "slug": "patches-app",
+    "name": "Patches",
+    "slug": "patches-puzzle",
     "version": "1.0.0",
-    "scheme": "patches",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0D0D0D"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0D0D0D"
       },
-      "predictiveBackGestureEnabled": false
+      "package": "com.dhruvnaidu.patches",
+      "versionCode": 1,
+      "targetSdkVersion": 34,
+      "permissions": [
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE"
+      ],
+      "googleServicesFile": "./google-services.json"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.dhruvnaidu.patches"
     },
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-splash-screen",
       "expo-secure-store",
-      "expo-web-browser",
-      "@react-native-firebase/app",
-      [
-        "react-native-google-mobile-ads",
-        {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511"
-        }
-      ]
-    ]
+      ["@react-native-firebase/app", {}],
+      ["react-native-google-mobile-ads", {
+        "androidAppId": "ca-app-pub-XXXXXXXXXXXXXXXX~XXXXXXXXXX"
+      }]
+    ],
+    "extra": {
+      "eas": { "projectId": "YOUR_EAS_PROJECT_ID" }
+    }
   }
 }

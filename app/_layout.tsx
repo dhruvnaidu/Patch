@@ -15,27 +15,26 @@ import {
   useFonts, 
   Nunito_400Regular, 
   Nunito_600SemiBold, 
-  Nunito_800ExtraBold, 
-  Nunito_900Black 
+  Nunito_700Bold 
 } from '@expo-google-fonts/nunito';
 import { preloadSounds } from '../src/utils/soundManager';
 import { setupPurchases } from '../src/utils/purchases';
 import { requestUserPermission, setupNotificationListeners } from '../src/utils/notifications';
 import { initializeAds } from '../src/utils/ads';
+import { cachePuzzles } from '../src/engine/generator';
+import ErrorBoundary from '../src/components/ErrorBoundary';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const {
     isRehydrated,
-    tutorialCompleted,
-    completeTutorial,
     puzzle,
     loadPuzzle,
-    darkModeEnabled,
     streakFreezes,
     solvedDates,
     refreshDailyQuests,
+    unlockedPacks,
   } = useGameStore();
 
   const { colors, isDark } = useTheme();
@@ -43,8 +42,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Nunito_400Regular,
     Nunito_600SemiBold,
-    Nunito_800ExtraBold,
-    Nunito_900Black,
+    Nunito_700Bold,
   });
 
   const { isInitialized, session, initialize, signInAsGuest } = useAuthStore();
@@ -103,6 +101,17 @@ export default function RootLayout() {
     }
   }, [isRehydrated, refreshDailyQuests]);
 
+  // Trigger cache generation for unlocked packs on boot
+  useEffect(() => {
+    if (isRehydrated && unlockedPacks) {
+      unlockedPacks.forEach((diff) => {
+        if (['beginner', 'easy', 'medium', 'hard', 'expert'].includes(diff)) {
+          cachePuzzles(diff as any).catch(err => console.error(`Error caching ${diff}:`, err));
+        }
+      });
+    }
+  }, [isRehydrated, unlockedPacks]);
+
   // Load first puzzle on boot if none loaded
   useEffect(() => {
     if (isRehydrated && !puzzle) {
@@ -118,14 +127,10 @@ export default function RootLayout() {
   }, [fontsLoaded, fontError]);
 
   if (!isRehydrated || (!fontsLoaded && !fontError)) {
-    const splashBg = darkModeEnabled ? '#112117' : '#F0FDF4';
-    const textThemeColor = darkModeEnabled ? '#F8FAFC' : '#0F172A';
-    const loaderThemeColor = '#4ADE80';
-
     return (
-      <SafeAreaView style={[styles.safeArea, styles.center, { backgroundColor: splashBg }]}>
-        <ActivityIndicator size="large" color={loaderThemeColor} />
-        <Text style={[styles.loadingText, { color: textThemeColor }]}>Restoring your patches...</Text>
+      <SafeAreaView style={[styles.safeArea, styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[styles.loadingText, { color: colors.text }]}>Restoring your patches...</Text>
       </SafeAreaView>
     );
   }
@@ -133,23 +138,28 @@ export default function RootLayout() {
   // Redirection is handled in app/index.tsx
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-      <SafeAreaProvider style={{ backgroundColor: colors.background }}>
-        <View style={styles.container}>
-          <ThemeSync />
-          <StatusBar style={darkModeEnabled ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="tutorial" />
-            <Stack.Screen name="active-puzzle" />
-            <Stack.Screen name="levels" />
-            <Stack.Screen name="settings" />
-            <Stack.Screen name="store" />
-            <Stack.Screen name="how-to-play" />
-          </Stack>
-        </View>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <ErrorBoundary>
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+        <SafeAreaProvider style={{ backgroundColor: colors.background }}>
+          <View style={styles.container}>
+            <ThemeSync />
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="tutorial" />
+              <Stack.Screen name="active-puzzle" />
+              <Stack.Screen name="level-select" />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="store" />
+              <Stack.Screen name="how-to-play" />
+              <Stack.Screen name="win" />
+              <Stack.Screen name="daily-puzzle" />
+              <Stack.Screen name="weekly-puzzle" />
+            </Stack>
+          </View>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </ErrorBoundary>
   );
 }
 
